@@ -61,6 +61,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 REPO_ROOT = Path(__file__).resolve().parent
 PYTEST_INI = REPO_ROOT / "pytest-coverage.ini"
@@ -130,6 +131,21 @@ def _erase_coverage() -> None:
 def _run(command: list[str], env: dict[str, str]) -> int:
     print(f"\n$ {' '.join(command)}", flush=True)
     return subprocess.run(command, env=env, cwd=REPO_ROOT).returncode
+
+
+def _all_skipped(xml: Path) -> bool:
+    """True when the suite's JUnit XML shows every test was skipped.
+
+    pytest exits 0 for an all-skipped suite (pi without a provider, OpenCode
+    without auth), which would otherwise be reported as PASSED.
+    """
+    try:
+        root = ElementTree.parse(xml).getroot()
+    except (OSError, ElementTree.ParseError):
+        return False
+    tests = sum(int(s.get("tests", 0)) for s in root.iter("testsuite"))
+    skipped = sum(int(s.get("skipped", 0)) for s in root.iter("testsuite"))
+    return tests > 0 and skipped == tests
 
 
 def _install_requirements(shell: str, suites: dict[str, Path], env: dict[str, str]) -> int:
@@ -262,7 +278,10 @@ def main() -> int:
     print("\n" + "=" * 72)
     for suite, rc in results.items():
         if rc == 0:
-            status = "PASSED"
+            if _all_skipped(REPORT_DIR / f"{suite}-tests.xml"):
+                status = "SKIPPED (all tests skipped)"
+            else:
+                status = "PASSED"
         elif rc == EXIT_NO_TESTS_COLLECTED:
             status = "no tests selected"
         else:
