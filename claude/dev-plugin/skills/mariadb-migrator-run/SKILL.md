@@ -20,10 +20,40 @@ step 5 is `mariadb-migrator-verify`.
 whether the mode and the configuration are complete — including which steps the
 run will perform. Re-`plan` after every `merge=True` correction too.
 
+**First, did the run stop at the load-failure gate?** `run` and `resume` are
+invoked with `MIGRATOR_BLOCK_ON_LOAD_FAILURES=1` every time, so when the source
+holds objects the target will reject, the run stops **before moving any data**
+and the result carries `load_failures` with `decision_required: true`. That is a
+precheck result, **not a tool error**: `succeeded` is false, `exit_code` is 1,
+and nothing is wrong with the invocation. Do not retry, diagnose or "fix" it.
+
+- **Show the operator the `load_failures.findings`** (and say which objects, in
+  their words), then ask: fix them on the source, or go ahead anyway.
+- **Fix on the source** → start a **new** `migrator.run` afterwards (omit `out`).
+- **Go ahead** → call `migrator.run` again, or `migrator.resume` with the same
+  `out` to keep steps already done, with `accept_load_failures=true`. The listed
+  objects will then fail to load, and the target is left partly migrated.
+- **Only the operator's explicit yes sets `accept_load_failures`.** Not "the user
+  said run it" in the original request, and not so that the run gets past a stop.
+- `plan` executes nothing, so it cannot show this gate; it only appears on
+  `run`/`resume`.
+- The findings are currently read from the run's **stdout**, so a short list is
+  the gate's headline, not the whole assessment. The complete, classed report is
+  `report.json` and `load_failure_report.txt` under `<install_dir>/<out_dir>`.
+  (A later release will return them as structured data; the field names above
+  may be joined by others.)
+
+**`resume` re-gates.** In modes 1, 2 and 4 the gate sits on the `precheck` step
+and fires again even when that step is already marked `DONE`, so a resume can
+stop at the gate where the first invocation went through. (Mode 3 is different:
+its gate is inside `staged_load` and `dump_only` never reaches it — see
+`mariadb-migrator-modes`.) Report it as a precheck result, not as the resume failing, and take the
+operator through the same decision.
+
 **Then check a run three ways**, because any one of them can pass while the
 migration did nothing:
 
-1. `succeeded is True` and `exit_code == 0`;
+1. `succeeded is True` and `exit_code == 0` (a gate stop is neither — see above);
 2. **every step in `report` has `status: "DONE"`** — all `SKIPPED` means a reused
    `out` directory, and the run exited 0;
 3. the data is actually on the target — query it.
@@ -65,3 +95,4 @@ the "Source" column then; nothing about them needs to be said twice.
 - `mariadb-migrator-modes` — mode 2's resume caveat and mode 3's phases.
 - `mariadb-migrator-verify` — the verification and report that follow a run.
 - `mariadb-migrator-troubleshooting` — what a failure message means and what to set.
+- `mariadb-migrator-verify` — also reads the reserved-word findings from the assess report.
