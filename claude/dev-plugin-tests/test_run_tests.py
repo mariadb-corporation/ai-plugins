@@ -55,3 +55,26 @@ def test_partly_skipped_suite_is_passed(tmp_path):
 
 def test_missing_report_is_not_skipped(tmp_path):
     assert not run_tests._all_skipped(tmp_path / "absent-tests.xml")
+
+
+def test_unparseable_report_is_not_skipped(tmp_path):
+    xml = tmp_path / "broken-tests.xml"
+    xml.write_text("<testsuites><testsuite tests=", encoding="utf-8")
+    assert not run_tests._all_skipped(xml)
+
+
+def test_non_numeric_counts_are_not_skipped(tmp_path):
+    xml = tmp_path / "odd-tests.xml"
+    xml.write_text('<testsuites><testsuite tests="x" skipped="x"/></testsuites>', encoding="utf-8")
+    assert not run_tests._all_skipped(xml)
+
+
+def test_all_xfailed_suite_is_passed(tmp_path):
+    xml = tmp_path / "xfail-tests.xml"
+    xml.write_text(
+        '<testsuites><testsuite tests="1" skipped="1" failures="0" errors="0">'
+        '<testcase name="t"><skipped type="pytest.xfail" message=""/></testcase>'
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    assert not run_tests._all_skipped(xml)
