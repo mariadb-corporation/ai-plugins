@@ -37,7 +37,7 @@ operator's report — see `mariadb-migrator-verify`.
 | `Missing required env vars for mode '<mode>': ...` | The configuration is incomplete for that mode. | Add the keys; re-read the mode table in `mariadb-migrator-configure`. |
 | `'out' must be relative to the install directory` | An absolute `out`. | Omit `out`, or pass a relative path. |
 | `migrator.<command> did not finish within <n>s` | The invocation was stopped at its timeout. | Read the artifacts directory, then `migrator.resume` with that same `out`. |
-| `load_failures.decision_required`, `succeeded` false, exit 1 | The load-failure gate: the source has objects the target will reject (a `LOAD_FAIL` finding), and the run stopped before moving data. **Not an error.** | Show the findings and ask the operator; see `mariadb-migrator-run`. Only with their yes, repeat with `accept_load_failures=true`. |
+| `load_failures.decision_required`, `succeeded` false, exit 1 | The load-failure gate: the source has objects the target will reject (a `LOAD_FAIL` finding), and the run stopped before moving data. The stop is recognised from the printed `Stopping:` line or from `report.json` alone. **Not an error.** | Show the findings and ask the operator; `findings` may be empty, so read the file named by `load_failures.detail` (it may be `null`; see `mariadb-migrator-run`). Only with their yes, repeat with `accept_load_failures=true`. |
 | A `resume` stops at the gate where the first run went through | `run` re-gates on precheck even for steps already `DONE`. | The same decision; `resume` with the same `out` and, if accepted, `accept_load_failures=true`. |
 | Every step `SKIPPED`, exit 0 | A reused `out` directory holding an old `state.json`. | Re-run with `out` omitted. |
 

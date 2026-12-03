@@ -37,11 +37,22 @@ and nothing is wrong with the invocation. Do not retry, diagnose or "fix" it.
   said run it" in the original request, and not so that the run gets past a stop.
 - `plan` executes nothing, so it cannot show this gate; it only appears on
   `run`/`resume`.
-- The findings are currently read from the run's **stdout**, so a short list is
-  the gate's headline, not the whole assessment. The complete, classed report is
-  `report.json` and `load_failure_report.txt` under `<install_dir>/<out_dir>`.
-  (A later release will return them as structured data; the field names above
-  may be joined by others.)
+- **`load_failures.detail` is the file that holds the findings — read it.** It
+  is the path from the orchestrator's `Detail:` line, or, when the stop was
+  recognised from `report.json` alone, `<install_dir>/<out_dir>/precheck/load_fail_objects.tsv`.
+  Read the file; do not assume its columns.
+- **`findings` can be empty, and `detail` can be `null`.** `findings` are the
+  lines the orchestrator printed in its `LOAD FAILURES:` block, so a short list
+  is the gate's headline, not the whole assessment, and a stop recognised from
+  `report.json` alone has none. An empty `findings` is not "nothing found": read
+  the `detail` file. If `detail` is `null` (the output named the gate but no
+  `Detail:` file), read `load_failure_report.txt` and `report.json` under
+  `<install_dir>/<out_dir>` instead. Those two also hold the complete, classed
+  report.
+- **The gate is recognised from either signal:** the printed
+  `Stopping: MIGRATOR_BLOCK_ON_LOAD_FAILURES=1` line, or `report.json` carrying
+  `Stopped at the load-failure gate.` So the decision can come back even when
+  that line never reached the output. Treat it the same way.
 
 **`resume` re-gates.** In modes 1, 2 and 4 the gate sits on the `precheck` step
 and fires again even when that step is already marked `DONE`, so a resume can
