@@ -1,6 +1,6 @@
 # MariaDB plugin for OpenCode
 
-Version **26.11.1**
+Version **26.12.0**
 
 This plugin gives [OpenCode](https://opencode.ai) first-class MariaDB support
 through two parts:
