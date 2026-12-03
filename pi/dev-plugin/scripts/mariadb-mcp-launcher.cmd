@@ -73,7 +73,7 @@ set "PSModulePath="
 
 if not defined MARIADB_SHELL_VERSION set "MARIADB_SHELL_VERSION=26.12.0"
 rem The MCP server reads this, not the launcher (see MARIADB_RESTD_VERSION above).
-if not defined MARIADB_RESTD_VERSION set "MARIADB_RESTD_VERSION=26.11.0"
+if not defined MARIADB_RESTD_VERSION set "MARIADB_RESTD_VERSION=26.12.0"
 if not defined MARIADB_SHELL_REPO set "MARIADB_SHELL_REPO=mariadb-corporation/mariadb-shell"
 if not defined MARIADB_SHELL_BINDIR set "MARIADB_SHELL_BINDIR=%LOCALAPPDATA%\Programs\mariadb-shell\bin"
 
