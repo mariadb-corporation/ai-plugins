@@ -43,7 +43,7 @@
     "msm.online_alter_table",
     "msm.dump_rest_sdk"
   ],
-  "covered_nested_shell_api_description": "The functions that live in a group of an object, called as `mariadb-shell -- <object> <group> <method>`: <object>.<group>.<method> in snake_case, to the MCP tool that wraps it. Every implementation denies one call per entry and names that tool.",
+  "covered_nested_shell_api_description": "The functions that live in a group of an object, called as `mariadb-shell -- <object> <group> <method>`, or in a group of a group, as `mariadb-shell -- <object> <group> <group> <method>` (`dba get vendor object-info`): <object>.<group>[.<group>].<method>, the method in snake_case, to the MCP tool that wraps it. Every implementation denies one call per entry and names that tool.",
   "covered_nested_shell_api": {
     "msm.get.project_information": "msm.get_project_information",
     "msm.get.released_versions": "msm.get_project_information",
@@ -70,13 +70,23 @@
     "rest.get.folder_mrs_script_language": "rest.get_folder_mrs_script_language",
     "rest.load.service": "rest.load_service",
     "rest.load.service_project": "rest.load_service_project",
-    "rest.load.content_set": "rest.load_content_set"
+    "rest.load.content_set": "rest.load_content_set",
+    "dba.list.vendors": "dba.list_vendors",
+    "dba.list.vendor.object_support": "dba.list_vendor_object_support",
+    "dba.get.vendor.object_info": "dba.get_vendor_object_info",
+    "dba.get.vendor.object_settings_info": "dba.get_vendor_object_settings_info",
+    "dba.validate.vendor.object_settings": "dba.validate_vendor_object_settings",
+    "dba.get.vendor.object_status": "dba.get_vendor_object_status",
+    "dba.list.vendor.objects": "dba.list_vendor_objects",
+    "dba.create.vendor.object": "dba.create_vendor_object",
+    "dba.delete.vendor.object": "dba.delete_vendor_object"
   },
-  "extension_only_nested_shell_api_description": "Functions, in a group (extension_only_nested_shell_api) or not (extension_only_shell_api), whose MCP tool the server serves to the MariaDB VS Code extension only (--gui), never to an agent. Every implementation still denies one call per entry, as the server tells agents to work on MSM projects through the msm.* tools only, but its denial names no MCP tool: it contains extension_only_denial instead.",
+  "extension_only_nested_shell_api_description": "Functions, in a group (extension_only_nested_shell_api) or not (extension_only_shell_api), whose MCP tool the server serves to the MariaDB VS Code extension only (--gui), never to an agent. Every implementation still denies one call per entry, as the server tells agents to work on MSM projects through the msm.* tools only and the dba functions run with no check on billed cloud services, but its denial names no MCP tool: it contains extension_only_denial instead.",
   "extension_only_nested_shell_api": [
     "msm.get.online_alter_defaults", "msm.get.online_alter_settings",
     "msm.get.schema_diagram_image", "msm.get.object_templates",
-    "msm.set.project_settings"
+    "msm.set.project_settings",
+    "dba.update.vendor.object"
   ],
   "extension_only_denial": "ask the user to do it in the MariaDB VS Code extension",
   "deny": [
@@ -125,7 +135,10 @@
     "mariadb-shell -- msm get sql-content-from-section --filePath=dev.sql --sectionId=140",
     "mariadb-shell -- msm get schemaDiagrams --schemaProjectPath=/work/shop",
     "mysqlsh -- msm set schema-diagram --documentFile=d.json",
-    "mariadb-shell root@127.0.0.1:3411 -- msm set rest-statements --statementsFile=s.sql"
+    "mariadb-shell root@127.0.0.1:3411 -- msm set rest-statements --statementsFile=s.sql",
+    "mariadb-shell -- dba create vendor object mariadb_cloud --objectType=serverless",
+    "mariadb-shell -- dba get vendor objectInfo mariadb_cloud serverless",
+    "mariadb-shell -- dba delete vendor object --vendorName=mariadb_cloud --objectId=abc"
   ],
   "allow": [
     "ls -la",
@@ -173,6 +186,10 @@
     "mysqlsh -e 'print(1)'",
     "mysqlsh -f setup.js",
     "mysqlsh -- dba deploy-sandbox-instance 3310",
-    "mariadb-shell -- shell status"
+    "mariadb-shell -- shell status",
+    "mariadb-shell -- mcp setup --allowDbaBilledObjects=true",
+    "mariadb-shell -- mcp setup --setDbaApiKey=mariadb_cloud --dbaApiKeyStdin",
+    "mariadb-shell -- dba list vendor",
+    "mariadb-shell -- dba get"
   ]
 }

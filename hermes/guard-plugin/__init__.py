@@ -30,7 +30,7 @@ Only five clients are looked at, and each only for what a tool covers:
 
 Everything else - --version and --help, Python or JavaScript mode, a dump
 written to a file, ``-- mcp setup``, an API call no tool wraps (but an msm
-one left to the VS Code extension) - is let through, so the agent keeps every
+or dba one left to the VS Code extension) - is let through, so the agent keeps every
 feature the tools do not have yet.
 
 Two parts: a system-prompt section that says to use the MCP tools, and a
@@ -89,9 +89,11 @@ _COVERED_API = {
 }
 
 # The calls of functions that live in a group of an object, as
-# `-- <object> <group> <method>` (`msm get schema-diagrams`): each as
-# <object>.<group>.<method> in snake_case, to the MCP tool that wraps it. A
-# word after the object is a group when an entry starts with it.
+# `-- <object> <group> <method>` (`msm get schema-diagrams`), or in a group of
+# a group (`dba get vendor object-info`): each as
+# <object>.<group>[.<group>].<method>, the method in snake_case, to the MCP
+# tool that wraps it. A word after the object or a group is a group when an
+# entry continues past it.
 _COVERED_NESTED_API = {
     "msm.get.project_information": "msm.get_project_information",
     "msm.get.released_versions": "msm.get_project_information",
@@ -119,12 +121,22 @@ _COVERED_NESTED_API = {
     "rest.load.service": "rest.load_service",
     "rest.load.service_project": "rest.load_service_project",
     "rest.load.content_set": "rest.load_content_set",
+    "dba.list.vendors": "dba.list_vendors",
+    "dba.list.vendor.object_support": "dba.list_vendor_object_support",
+    "dba.get.vendor.object_info": "dba.get_vendor_object_info",
+    "dba.get.vendor.object_settings_info": "dba.get_vendor_object_settings_info",
+    "dba.validate.vendor.object_settings": "dba.validate_vendor_object_settings",
+    "dba.get.vendor.object_status": "dba.get_vendor_object_status",
+    "dba.list.vendor.objects": "dba.list_vendor_objects",
+    "dba.create.vendor.object": "dba.create_vendor_object",
+    "dba.delete.vendor.object": "dba.delete_vendor_object",
 }
 
 # Functions, in a group or not, whose MCP tool the server serves to the
 # MariaDB VS Code extension only (--gui), never to an agent. Still denied -
 # the server tells agents to work on MSM projects through the msm.* tools
-# only - but the denial names no tool: the user does it in the extension.
+# only, and the dba ones run with no check on billed cloud services - but the
+# denial names no tool: the user does it in the extension.
 _EXTENSION_ONLY_API = {
     "msm.add_project",
     "msm.update_project",
@@ -139,17 +151,19 @@ _EXTENSION_ONLY_API = {
     "msm.get.schema_diagram_image",
     "msm.get.object_templates",
     "msm.set.project_settings",
+    "dba.update.vendor.object",
 }
 
 _USE_THE_EXTENSION = (
     "none is served to you for this; ask the user to do it in the MariaDB VS Code extension"
 )
 
-# The groups both lists name, as <object>.<group>.
+# The groups both lists name, as <object>.<group>, and the groups in them, as
+# <object>.<group>.<group>.
 _GROUPS = {
-    path.rsplit(".", 1)[0]
-    for path in [*_COVERED_NESTED_API, *_EXTENSION_ONLY_API]
-    if path.count(".") == 2
+    ".".join(parts[:k])
+    for parts in (path.split(".") for path in [*_COVERED_NESTED_API, *_EXTENSION_ONLY_API])
+    for k in range(2, len(parts))
 }
 
 # What runs a command rather than being one, besides VAR=value and -options.
@@ -201,8 +215,8 @@ def block_reason(finding):
         f"MCP tools: {use}. Never ask for or pass a database password: open a "
         "server with db.connect, and if it is not in db.list_connections, ask "
         "the user to add it with `mariadb-shell -- mcp setup`. What no MCP tool "
-        "covers is not blocked, apart from the msm functions left to the MariaDB "
-        "VS Code extension. If the user wants you to run the clients "
+        "covers is not blocked, apart from the msm and dba functions left to "
+        "the MariaDB VS Code extension. If the user wants you to run the clients "
         f"anyway, they can start the agent with {ALLOW_ENV}=1."
     )
 
@@ -217,7 +231,8 @@ def _snake_case(method):
 
 
 def _check_shell(name, args):
-    mode = file = object_ = method = next_ = ""
+    mode = file = ""
+    words = []  # the words after --, options left out
     api = False
     j = 0
     while j < len(args):
@@ -225,12 +240,7 @@ def _check_shell(name, args):
         j += 1
         if api:
             if not arg.startswith("-"):
-                if not object_:
-                    object_ = arg
-                elif not method:
-                    method = arg
-                elif not next_:
-                    next_ = arg
+                words.append(arg)
             continue
         if _is_info_flag(arg):
             return None
@@ -249,17 +259,15 @@ def _check_shell(name, args):
             file = arg[len("--file="):]
 
     if api:
-        if not method:
+        if len(words) < 2:
             return None
-        if f"{object_}.{method}" in _GROUPS:
-            # A group: the method is the word after it.
-            if not next_:
-                return None
-            path = f"{object_}.{method}.{_snake_case(next_)}"
-            table = _COVERED_NESTED_API
-        else:
-            path = f"{object_}.{_snake_case(method)}"
-            table = _COVERED_API
+        path, table, w = words[0], _COVERED_API, 1
+        # Each group, and a group in it, takes a word; the method is the next one.
+        while w < len(words) and f"{path}.{words[w]}" in _GROUPS:
+            path, table, w = f"{path}.{words[w]}", _COVERED_NESTED_API, w + 1
+        if w >= len(words):
+            return None
+        path = f"{path}.{_snake_case(words[w])}"
         if path in _EXTENSION_ONLY_API:
             return (name, _USE_THE_EXTENSION)
         tool = table.get(path)

@@ -148,6 +148,10 @@ agent never sees one. To give the agent a server, configure it yourself with
 [command-line options](https://mariadb.com/docs/tools/community/mariadb-shell/mcp-server/automated-setup).
 For a local test server the agent deploys a sandbox, with a random root
 password it generates; the password is stored with the sandbox's connection.
+An agent can also create a free MariaDB Cloud serverless service with
+`dba.create_vendor_object` and use the connection stored for it; it creates a
+billed one only after you run
+`mariadb-shell -- mcp setup --allowDbaBilledObjects=true`.
 
 This plugin enforces that with a `PreToolUse` hook on the shell tool
 ([hooks/hooks.json](hooks/hooks.json), [hooks/mariadb-cli-guard.sh](hooks/mariadb-cli-guard.sh)).
@@ -163,7 +167,8 @@ It looks at only five clients, and each only where an MCP tool does the job:
 | `mariadb`, `mysql` | it runs SQL | `db.execute_sql`, `db.execute_sql_script` |
 | `mariadb-shell`, `mysqlsh` | it runs SQL (SQL mode) | `db.execute_sql`, `db.execute_sql_script` |
 | `mariadb-shell`, `mysqlsh` | it calls `-- <object> <method>` that a tool wraps, such as `-- util dump-schemas` | the matching tool, here `util.dump_schemas` |
-| `mariadb-shell`, `mysqlsh` | it calls an msm function whose tool only the MariaDB VS Code extension gets, such as `-- msm edit-schema` | none: the model is told to ask the user to do it in the extension |
+| `mariadb-shell`, `mysqlsh` | it calls a dba function that a tool wraps, such as `-- dba create vendor object` or `-- dba list vendors` | the matching tool, here `dba.create_vendor_object` or `dba.list_vendors` |
+| `mariadb-shell`, `mysqlsh` | it calls an msm or dba function whose tool only the MariaDB VS Code extension gets, such as `-- msm rename-schema` or `-- dba update vendor object` | none: the model is told to ask the user to do it in the extension |
 | `mariadb-dump` | its output is piped into another client | `util.copy_instance`, `util.copy_schemas`, `util.copy_tables` |
 
 Everything else runs: `--version` and `--help`, Python or JavaScript mode, a dump

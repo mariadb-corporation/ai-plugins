@@ -28,7 +28,7 @@
 //                           `-- <object> <method>` calls   -> the matching tool
 //   mariadb-dump            piped into another client      -> util.copy_*
 // Everything else - --version and --help, Python or JavaScript mode, a dump
-// written to a file, `-- mcp setup`, an API call no tool wraps (but an msm one left to the VS Code extension) - is let through,
+// written to a file, `-- mcp setup`, an API call no tool wraps (but an msm or dba one left to the VS Code extension) - is let through,
 // so the agent keeps every feature the tools do not have yet.
 //
 // A port of the bash hook the Claude Code and Codex plugins ship
@@ -77,9 +77,11 @@ const COVERED_API = new Map([
 
 /**
  * The calls of functions that live in a group of an object, as
- * `-- <object> <group> <method>` (`msm get schema-diagrams`): each as
- * <object>.<group>.<method> in snake_case, to the MCP tool that wraps it. A
- * word after the object is a group when an entry starts with it.
+ * `-- <object> <group> <method>` (`msm get schema-diagrams`), or in a group of
+ * a group (`dba get vendor object-info`): each as
+ * <object>.<group>[.<group>].<method>, the method in snake_case, to the MCP
+ * tool that wraps it. A word after the object or a group is a group when an
+ * entry continues past it.
  */
 const COVERED_NESTED_API = new Map([
   ["msm.get.project_information", "msm.get_project_information"],
@@ -108,13 +110,23 @@ const COVERED_NESTED_API = new Map([
   ["rest.load.service", "rest.load_service"],
   ["rest.load.service_project", "rest.load_service_project"],
   ["rest.load.content_set", "rest.load_content_set"],
+  ["dba.list.vendors", "dba.list_vendors"],
+  ["dba.list.vendor.object_support", "dba.list_vendor_object_support"],
+  ["dba.get.vendor.object_info", "dba.get_vendor_object_info"],
+  ["dba.get.vendor.object_settings_info", "dba.get_vendor_object_settings_info"],
+  ["dba.validate.vendor.object_settings", "dba.validate_vendor_object_settings"],
+  ["dba.get.vendor.object_status", "dba.get_vendor_object_status"],
+  ["dba.list.vendor.objects", "dba.list_vendor_objects"],
+  ["dba.create.vendor.object", "dba.create_vendor_object"],
+  ["dba.delete.vendor.object", "dba.delete_vendor_object"],
 ]);
 
 /**
  * Functions, in a group or not, whose MCP tool the server serves to the
  * MariaDB VS Code extension only (--gui), never to an agent. Still denied -
  * the server tells agents to work on MSM projects through the msm.* tools
- * only - but the denial names no tool: the user does it in the extension.
+ * only, and the dba ones run with no check on billed cloud services - but the
+ * denial names no tool: the user does it in the extension.
  */
 const EXTENSION_ONLY_API = new Set([
   "msm.add_project",
@@ -130,16 +142,19 @@ const EXTENSION_ONLY_API = new Set([
   "msm.get.schema_diagram_image",
   "msm.get.object_templates",
   "msm.set.project_settings",
+  "dba.update.vendor.object",
 ]);
 
 const USE_THE_EXTENSION =
   "none is served to you for this; ask the user to do it in the MariaDB VS Code extension";
 
-/** The groups both lists name, as <object>.<group>. */
-const GROUPS = new Set([...COVERED_NESTED_API.keys(), ...EXTENSION_ONLY_API].filter((path) => {
-  return path.split(".").length === 3;
-}).map((path) => {
-  return path.slice(0, path.lastIndexOf("."));
+/**
+ * The groups both lists name, as <object>.<group>, and the groups in them, as
+ * <object>.<group>.<group>.
+ */
+const GROUPS = new Set([...COVERED_NESTED_API.keys(), ...EXTENSION_ONLY_API].flatMap((path) => {
+  const parts = path.split(".");
+  return parts.slice(2).map((_, k) => parts.slice(0, k + 2).join("."));
 }));
 
 /** What runs a command rather than being one, besides VAR=value and -options. */
@@ -176,7 +191,7 @@ export function blockReason(finding: Finding): string {
     `${finding.use}. ` +
     "Never ask for or pass a database password: open a server with db.connect, and " +
     "if it is not in db.list_connections, ask the user to add it with " +
-    "`mariadb-shell -- mcp setup`. What no MCP tool covers is not blocked, apart from the msm functions left to the MariaDB VS Code extension. If the " +
+    "`mariadb-shell -- mcp setup`. What no MCP tool covers is not blocked, apart from the msm and dba functions left to the MariaDB VS Code extension. If the " +
     "user wants you to run the clients anyway, they can start the agent with " +
     `${ALLOW_ENV}=1.`
   );
@@ -215,16 +230,12 @@ function checkShell(name: string, args: string[]): Finding | null {
   let mode = "";
   let file = "";
   let api = false;
-  let object = "";
-  let method = "";
-  let next = "";
+  // The words after --, options left out.
+  const words: string[] = [];
   for (let j = 0; j < args.length; j++) {
     const arg = args[j];
     if (api) {
-      if (arg.startsWith("-")) continue;
-      if (!object) object = arg;
-      else if (!method) method = arg;
-      else if (!next) next = arg;
+      if (!arg.startsWith("-")) words.push(arg);
       continue;
     }
     if (isInfoFlag(arg)) return null;
@@ -237,18 +248,18 @@ function checkShell(name: string, args: string[]): Finding | null {
   }
 
   if (api) {
-    if (!method) return null;
-    let path: string;
-    let list: Map<string, string>;
-    if (GROUPS.has(`${object}.${method}`)) {
-      // A group: the method is the word after it.
-      if (!next) return null;
-      path = `${object}.${method}.${snakeCase(next)}`;
+    if (words.length < 2) return null;
+    let path = words[0];
+    let list = COVERED_API;
+    let w = 1;
+    // Each group, and a group in it, takes a word; the method is the next one.
+    while (w < words.length && GROUPS.has(`${path}.${words[w]}`)) {
+      path = `${path}.${words[w]}`;
       list = COVERED_NESTED_API;
-    } else {
-      path = `${object}.${snakeCase(method)}`;
-      list = COVERED_API;
+      w++;
     }
+    if (w >= words.length) return null;
+    path = `${path}.${snakeCase(words[w])}`;
     if (EXTENSION_ONLY_API.has(path)) return { client: name, use: USE_THE_EXTENSION };
     const tool = list.get(path);
     return tool ? { client: name, use: `call the MCP tool ${tool} instead` } : null;

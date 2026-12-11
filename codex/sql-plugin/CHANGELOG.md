@@ -4,6 +4,25 @@ All notable changes to the MariaDB SQL Codex plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The CLI guard covers the `dba` functions of MariaDB Shell: a
+  `mariadb-shell -- dba <group> vendor <method>` call (or `-- dba list vendors`)
+  that an MCP tool wraps is denied and names that tool (`dba.list_vendors`,
+  `dba.list_vendor_object_support`, `dba.get_vendor_object_info`,
+  `dba.get_vendor_object_settings_info`, `dba.validate_vendor_object_settings`,
+  `dba.get_vendor_object_status`, `dba.list_vendor_objects`,
+  `dba.create_vendor_object`, `dba.delete_vendor_object`), and
+  `-- dba update vendor object`, whose tool only the MariaDB VS Code extension
+  gets, sends the model to the user. The shell's own calls use the vendor's API
+  key with no check on billed cloud services, so an agent refused a billed
+  MariaDB Cloud service over MCP could otherwise create it from the shell.
+  `mariadb-shell -- mcp setup --allowDbaBilledObjects=true` and
+  `--setDbaApiKey` still run. The guard now follows a group inside a group
+  (`dba get vendor object-info`), not only one group deep.
+
 ## [26.12.0] - 2026-12-03
 
 ### Changed
