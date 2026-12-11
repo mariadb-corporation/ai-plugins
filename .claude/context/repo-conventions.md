@@ -28,3 +28,4 @@
 ## Releases
 
 - Annotated tags `v<version>` (`v`-prefixed, while manifests and CHANGELOG headings use the bare version), subject `MariaDB AI Plugins <version>`, pushed to `origin` **and** `fork` as the same object; each published as a **prerelease** on both repos with the tag body as notes. The full flow, incl. CHANGELOGs in every plugin and the Hermes catalog bump, is `.claude/commands/release.md`. Tags start at `v26.9.0`; earlier versions have none.
+- A feature PR that changes what a plugin does adds its entry to a `## [Unreleased]` section at the top of each affected plugin's CHANGELOG; `/release` step 6 carries it into the version's section.
