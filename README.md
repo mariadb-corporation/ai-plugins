@@ -212,7 +212,10 @@ logs, and in the conversation the model provider sees. The MCP server reads each
 password from the secret store, so the agent never sees one. Configure the
 servers the agent may use with `mariadb-shell -- mcp setup` or its
 [command-line options](https://mariadb.com/docs/tools/community/mariadb-shell/mcp-server/automated-setup),
-and let it deploy sandboxes for local testing.
+and let it deploy sandboxes for local testing. It can also create a free MariaDB
+Cloud serverless service with `dba.create_vendor_object` and use the connection
+stored for it; it creates a billed one only after you run
+`mariadb-shell -- mcp setup --allowDbaBilledObjects=true`.
 
 Two layers keep it that way:
 
@@ -221,8 +224,9 @@ Two layers keep it that way:
   random password.
 - **A guard** blocks a shell command that uses `mariadb` or `mysql` to run SQL,
   `mariadb-shell` or `mysqlsh` in SQL mode or for an API call a tool wraps
-  (`-- util dump-schemas`, or `-- msm get schema-diagrams` for a function in
-  a group), or `mariadb-dump` piped into another client, and
+  (`-- util dump-schemas`, or `-- msm get schema-diagrams` and
+  `-- dba create vendor object` for a function in a group), or `mariadb-dump`
+  piped into another client, and
   tells the model which tool to use instead. Everything the tools do not cover
   still runs, so the agent keeps the clients' other features. The guard is a
   `PreToolUse` hook in the Claude Code and Codex plugins, the Pi extension

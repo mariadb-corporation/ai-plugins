@@ -53,6 +53,7 @@
 - **`env` options must precede the assignments.** `env FOO=1 -u BAR cmd` runs `-u` as the command and exits 127 — read the exit code before concluding anything.
 - **`sed -i` on macOS drops a script's executable bit** (BSD `sed -i` writes a new file). Check `git diff --summary` for `mode change` on any PR touching a script; fix with `git update-index --chmod=+x`.
 - **A `pytest` on PATH may be a stale shim** (bad interpreter); run suites with `python3 run_tests.py [suite] -m static --no-coverage [-k …]`, which uses the shell's Python.
+- **`-k` cannot pick single CLI-guard cases in the pi and opencode suites**: one node test runs every case of `tests/cli-guard-cases.json` ("no tests selected"). To try the TS guard on a command, import `pi/dev-plugin/src/cli-guard.ts` from a small `.mjs` run with `node --experimental-strip-types` and call `findClient(...)`.
 - **Docker via colima shares only the home directory**: a scratch dir under `/private/tmp` mounts empty — pipe files in (`tar -cf - … | docker run -i … tar -xf -`).
 - Background `... | tee log` reports **tee's** exit (0) — read the pytest summary line.
 - **Editing `additional-skills/` without re-running `scripts/sync-skills.sh` silently ships stale text** — caught by `test_additional_skill_matches_its_source`.
@@ -67,7 +68,7 @@
 - **`set-mariadb-shell-version.sh`'s "N file(s)" is the number it SCANNED, not changed.**
 - **`set-mariadb-shell-version.sh` leaves the new Hermes `mariadb-shell-v<floor>.SHA256SUMS` untracked** and deletes the old one: `git add -A` the floor change, or the commit ships launchers pointing at a missing file. Check the new file against the release's `SHA256SUMS` asset (not `SERVER_SHA256SUMS`).
 - **The vendored manifests' skill order depends on where `sync-skills.sh` ran**: its plain `sort` collates by the machine's locale. macOS (any locale) and `LC_ALL=C` put `mariadb-migrator` after `mariadb-migrator-verify`; glibc's `en_US` ignores punctuation and puts it between `-run` and `-troubleshooting`. A sync on the other kind of machine then moves that entry in every dev manifest and `docs/_data/skills.yml` with no skill change — reorder-only churn, not content.
-- **The CLI guard hook reads the whole Bash command, heredocs included**: a command whose text names `mariadb-shell` alongside msm tools (CHANGELOG or PR text in a `cat <<EOF`) is blocked as a shell client call. Write such text to a file with the Write tool and run the script from the file.
+- **The CLI guard hook reads the whole Bash command, heredocs included**: a command whose text names `mariadb-shell` (CHANGELOG, README or PR text in a `cat <<EOF` or `python3 - <<EOF`; a backticked `` `mariadb-shell -- …` `` reads as a command substitution in SQL mode) is blocked as a shell client call. Write such text to a file with the Write tool and run the script from the file.
 - **docs-ref skill pages are generated: hand edits are lost.** Regenerate with `python3 docs-ref/scripts/generate-skill-pages.py` and diff.
 
 ## Harnesses

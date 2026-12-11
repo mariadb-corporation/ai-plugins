@@ -31,7 +31,7 @@
 #                           `-- <object> <method>` calls   -> the matching tool
 #   mariadb-dump            piped into another client      -> util.copy_*
 # Everything else - --version and --help, Python or JavaScript mode, a dump
-# written to a file, `-- mcp setup`, an API call no tool wraps (but an msm one left to the VS Code extension) - is let through,
+# written to a file, `-- mcp setup`, an API call no tool wraps (but an msm or dba one left to the VS Code extension) - is let through,
 # so the agent keeps every feature the tools do not have yet.
 #
 # Reads the hook payload (JSON) on stdin; prints a deny decision on stdout, or
@@ -77,9 +77,10 @@ msm.remove_schema_diagram=msm.edit_schema_diagram \
 rest.version=rest.version "
 
 # The calls of functions that live in a group of an object, as
-# `-- <object> <group> <method>` (`msm get schema-diagrams`): each as
-# <object>.<group>.<method> in snake_case, then the MCP tool that wraps it.
-# A word after the object is a group when an entry starts with it.
+# `-- <object> <group> <method>` (`msm get schema-diagrams`), or in a group of
+# a group (`dba get vendor object-info`): each as <object>.<group>[.<group>].
+# <method>, the method in snake_case, then the MCP tool that wraps it. A word
+# after the object or a group is a group when an entry continues past it.
 COVERED_NESTED_API=" msm.get.project_information=msm.get_project_information \
 msm.get.released_versions=msm.get_project_information \
 msm.get.last_released_version=msm.get_project_information \
@@ -105,18 +106,28 @@ rest.get.folder_mrs_script_definitions=rest.get_folder_mrs_script_definitions \
 rest.get.folder_mrs_script_language=rest.get_folder_mrs_script_language \
 rest.load.service=rest.load_service \
 rest.load.service_project=rest.load_service_project \
-rest.load.content_set=rest.load_content_set "
+rest.load.content_set=rest.load_content_set \
+dba.list.vendors=dba.list_vendors \
+dba.list.vendor.object_support=dba.list_vendor_object_support \
+dba.get.vendor.object_info=dba.get_vendor_object_info \
+dba.get.vendor.object_settings_info=dba.get_vendor_object_settings_info \
+dba.validate.vendor.object_settings=dba.validate_vendor_object_settings \
+dba.get.vendor.object_status=dba.get_vendor_object_status \
+dba.list.vendor.objects=dba.list_vendor_objects \
+dba.create.vendor.object=dba.create_vendor_object \
+dba.delete.vendor.object=dba.delete_vendor_object "
 
 # Functions, in a group or not, whose MCP tool the server serves to the
 # MariaDB VS Code extension only (--gui), never to an agent. Still denied -
 # the server tells agents to work on MSM projects through the msm.* tools
-# only - but the denial names no tool: the user does it in the extension.
+# only, and the dba ones run with no check on billed cloud services - but
+# the denial names no tool: the user does it in the extension.
 EXTENSION_ONLY_API=" msm.add_project msm.update_project msm.remove_project \
 msm.update_schema_definition msm.split_sections msm.rename_schema \
 msm.online_alter_table msm.dump_rest_sdk \
 msm.get.online_alter_defaults msm.get.online_alter_settings \
 msm.get.schema_diagram_image msm.get.object_templates \
-msm.set.project_settings "
+msm.set.project_settings dba.update.vendor.object "
 
 payload=$(cat) || exit 0
 
@@ -148,16 +159,16 @@ snake_case() {
 
 # check_shell NAME ARG... — mariadb-shell or mysqlsh.
 check_shell() {
-  local name=$1 arg mode="" file="" api=0 object="" method="" next="" next_is_file=0
+  local name=$1 arg mode="" file="" api=0 next_is_file=0
+  local words=()   # the words after --, options left out
   shift
   for arg in "$@"; do
     if [ $next_is_file = 1 ]; then file=$arg; next_is_file=0; continue; fi
     if [ $api = 1 ]; then
       case $arg in
+        --help) return 0 ;;   # the function's help: nothing runs
         -*) ;;
-        *) if [ -z "$object" ]; then object=$arg
-           elif [ -z "$method" ]; then method=$arg
-           elif [ -z "$next" ]; then next=$arg; fi ;;
+        *) words+=("$arg") ;;
       esac
       continue
     fi
@@ -173,19 +184,20 @@ check_shell() {
   done
 
   if [ $api = 1 ]; then
-    [ -n "$method" ] || return 0
-    local tool=""
-    local path list
-    case " $COVERED_NESTED_API $EXTENSION_ONLY_API " in
-      *" $object.$method."*)
-        # A group: the method is the word after it.
-        [ -n "$next" ] || return 0
-        path=$object.$method.$(snake_case "$next")
-        list=$COVERED_NESTED_API ;;
-      *)
-        path=$object.$(snake_case "$method")
-        list=$COVERED_API ;;
-    esac
+    [ ${#words[@]} -ge 2 ] || return 0
+    local tool="" path=${words[0]} list=$COVERED_API w=1
+    # Each group, and a group in it, takes a word; the method is the next one.
+    while [ $w -lt ${#words[@]} ]; do
+      case " $COVERED_NESTED_API $EXTENSION_ONLY_API " in
+        *" $path.${words[$w]}."*)
+          path=$path.${words[$w]}
+          list=$COVERED_NESTED_API
+          w=$((w + 1)) ;;
+        *) break ;;
+      esac
+    done
+    [ $w -lt ${#words[@]} ] || return 0
+    path=$path.$(snake_case "${words[$w]}")
     case $EXTENSION_ONLY_API in
       *" $path "*)
         blocked=$name
@@ -357,7 +369,7 @@ and a client run from a shell puts database credentials on a command line, in \
 the process list, in logs and in this conversation. Use the MCP tools: ${use}. \
 Never ask for or pass a database password: open a server with db.connect, and \
 if it is not in db.list_connections, ask the user to add it with \
-\`mariadb-shell -- mcp setup\`. What no MCP tool covers is not blocked, apart from the msm functions left to the MariaDB VS Code extension. If the \
+\`mariadb-shell -- mcp setup\`. What no MCP tool covers is not blocked, apart from the msm and dba functions left to the MariaDB VS Code extension. If the \
 user wants you to run the clients anyway, they can start the agent with \
 MARIADB_PLUGIN_ALLOW_CLI=1."
 
