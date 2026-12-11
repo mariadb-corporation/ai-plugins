@@ -14,8 +14,8 @@
 # Platforms the mariadb-shell and sandbox packages are built for, in the order
 # the tables list them. `token` is the platform part of a package's file name.
 platforms:
-  - name: macOS 26+ on Apple silicon
-    token: macos26-arm-64bit
+  - name: macOS 15+ on Apple silicon
+    token: macos15-arm-64bit
   - name: macOS 15+ on Intel
     token: macos15-x86-64bit
   - name: Linux x86-64, glibc 2.34+
