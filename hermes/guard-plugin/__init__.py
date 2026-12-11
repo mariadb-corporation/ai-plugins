@@ -191,7 +191,8 @@ _USE_COPY_TOOLS = (
 SYSTEM_PROMPT_RULE = (
     "MariaDB: work with databases through the mariadb MCP server's tools - SQL "
     "with db.connect, db.execute_sql and db.execute_sql_script, local test "
-    "servers with sandbox.*, dumps, loads and copies with util.* - rather than "
+    "servers with sandbox.*, MariaDB Cloud services with dba.*, dumps, loads "
+    "and copies with util.* - rather than "
     "by running mariadb, mysql, mariadb-shell, mysqlsh or mariadb-dump from the "
     "terminal, which is blocked where a tool covers the task. A client is fine "
     "for what no tool covers. Never ask for, or put into a command, a database "
@@ -239,6 +240,8 @@ def _check_shell(name, args):
         arg = args[j]
         j += 1
         if api:
+            if arg == "--help":
+                return None  # the function's help: nothing runs
             if not arg.startswith("-"):
                 words.append(arg)
             continue

@@ -166,6 +166,7 @@ check_shell() {
     if [ $next_is_file = 1 ]; then file=$arg; next_is_file=0; continue; fi
     if [ $api = 1 ]; then
       case $arg in
+        --help) return 0 ;;   # the function's help: nothing runs
         -*) ;;
         *) words+=("$arg") ;;
       esac

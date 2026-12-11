@@ -201,7 +201,8 @@ export function blockReason(finding: Finding): string {
 export const SYSTEM_PROMPT_RULE =
   "MariaDB: work with databases through the mariadb MCP server's tools - SQL " +
   "with db.connect, db.execute_sql and db.execute_sql_script, local test " +
-  "servers with sandbox.*, dumps, loads and copies with util.* - rather than " +
+  "servers with sandbox.*, MariaDB Cloud services with dba.*, dumps, loads " +
+  "and copies with util.* - rather than " +
   "by running mariadb, mysql, mariadb-shell, mysqlsh or mariadb-dump from a " +
   "shell, which is blocked where a tool covers the task. A client is fine for " +
   "what no tool covers. Never ask for, or put into a command, a database " +
@@ -235,6 +236,8 @@ function checkShell(name: string, args: string[]): Finding | null {
   for (let j = 0; j < args.length; j++) {
     const arg = args[j];
     if (api) {
+      // The function's help: nothing runs.
+      if (arg === "--help") return null;
       if (!arg.startsWith("-")) words.push(arg);
       continue;
     }

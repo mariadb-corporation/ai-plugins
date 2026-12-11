@@ -190,6 +190,8 @@
     "mariadb-shell -- mcp setup --allowDbaBilledObjects=true",
     "mariadb-shell -- mcp setup --setDbaApiKey=mariadb_cloud --dbaApiKeyStdin",
     "mariadb-shell -- dba list vendor",
-    "mariadb-shell -- dba get"
+    "mariadb-shell -- dba get",
+    "mariadb-shell -- dba create vendor object --help",
+    "mariadb-shell -- util dump-schemas --help"
   ]
 }

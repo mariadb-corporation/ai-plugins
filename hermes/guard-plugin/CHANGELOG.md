@@ -22,6 +22,11 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   `mariadb-shell -- mcp setup --allowDbaBilledObjects=true` and
   `--setDbaApiKey` still run. The guard now follows a group inside a group
   (`dba get vendor object-info`), not only one group deep.
+- The CLI guard lets a request for one function's help run:
+  `mariadb-shell -- dba create vendor object --help` and the like print the
+  call's syntax and run nothing, so they are no longer denied.
+- The rule the guard adds to the system prompt names `dba.*` for MariaDB Cloud
+  services next to `sandbox.*` and `util.*`.
 
 ## [26.12.0] - 2026-12-03
 
