@@ -209,8 +209,8 @@ installed, `~/.local/share/mariadb-shell/<floor>/lib/mariadb-shell/...`):
 
 ```bash
 cd <scratch> && gh release download v<floor> --repo mariadb-corporation/mariadb-shell \
-  -p 'mariadb-shell-<floor>-macos26-arm-64bit.tar.gz' --clobber
-tar -xzf mariadb-shell-<floor>-macos26-arm-64bit.tar.gz --include='*mcp_plugin/lib/sandbox_server_versions.json'
+  -p 'mariadb-shell-<floor>-macos15-arm-64bit.tar.gz' --clobber
+tar -xzf mariadb-shell-<floor>-macos15-arm-64bit.tar.gz --include='*mcp_plugin/lib/sandbox_server_versions.json'
 grep -oE 'releases/download/[^"]+' $(find . -name sandbox_server_versions.json) \
   | sed -E 's#releases/download/([^/]+)/mariadb-([0-9.]+)-.*#\1 \2#' | sort -u
 ```
