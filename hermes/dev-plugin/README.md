@@ -75,7 +75,7 @@ The launcher ([scripts/mariadb-mcp-launcher.sh](scripts/mariadb-mcp-launcher.sh)
 
 - Resolves the minimum version from `MARIADB_SHELL_VERSION` (default `26.12.1`).
 
-- Passes `MARIADB_RESTD_VERSION` (default `26.12.0`) on to the MCP server: the lowest MariaDB REST Daemon (mariadb-restd) it accepts when it sets one up.
+- Passes `MARIADB_RESTD_VERSION` (default `26.12.1`) on to the MCP server: the lowest MariaDB REST Daemon (mariadb-restd) it accepts when it sets one up.
 - Runs the first `mariadb-shell` that meets it: `$MARIADB_SHELL_BIN`, then one on
   `PATH`, then a local install at `~/.local/bin/mariadb-shell`
   (`%LOCALAPPDATA%\Programs\mariadb-shell\bin\mariadb-shell.cmd` on Windows).
@@ -90,7 +90,7 @@ The launcher ([scripts/mariadb-mcp-launcher.sh](scripts/mariadb-mcp-launcher.sh)
   Later starts reuse that install.
 - Pins the MariaDB REST Daemon the same way. It passes `MARIADB_RESTD_TAG`
   (`v$MARIADB_RESTD_VERSION`) and
-  [`scripts/mariadb-restd-v26.12.0.SHA256SUMS`](scripts/mariadb-restd-v26.12.0.SHA256SUMS)
+  [`scripts/mariadb-restd-v26.12.1.SHA256SUMS`](scripts/mariadb-restd-v26.12.1.SHA256SUMS)
   on to the MCP server, which installs exactly that release, verified against
   those checksums, when an agent sets up a REST Daemon and none new enough is
   installed.
