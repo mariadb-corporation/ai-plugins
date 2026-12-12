@@ -78,7 +78,7 @@ set "PSModulePath="
 
 if not defined MARIADB_SHELL_VERSION set "MARIADB_SHELL_VERSION=26.12.1"
 rem The MCP server reads this, not the launcher (see MARIADB_RESTD_VERSION above).
-if not defined MARIADB_RESTD_VERSION set "MARIADB_RESTD_VERSION=26.12.0"
+if not defined MARIADB_RESTD_VERSION set "MARIADB_RESTD_VERSION=26.12.1"
 rem mariadb-restd is pinned as the shell is: the MCP server installs exactly
 rem MARIADB_RESTD_TAG (default v<restd floor>), checked against the copy of
 rem that release's SHA256SUMS committed next to this script, or against the
