@@ -4,7 +4,7 @@ All notable changes to the MariaDB guard plugin for Hermes Agent are documented
 here. The format is based on [Keep a Changelog](https://keepachangelog.com/), and
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [26.12.1] - 2026-12-11
 
 ### Changed
 
@@ -27,6 +27,9 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   call's syntax and run nothing, so they are no longer denied.
 - The rule the guard adds to the system prompt names `dba.*` for MariaDB Cloud
   services next to `sandbox.*` and `util.*`.
+- Version bumped to 26.12.1 to stay in lockstep with the other plugins. This
+  plugin has neither skills nor an MCP server, so the skills re-vendor and the
+  `MARIADB_SHELL_VERSION` floor do not apply here.
 
 ## [26.12.0] - 2026-12-03
 

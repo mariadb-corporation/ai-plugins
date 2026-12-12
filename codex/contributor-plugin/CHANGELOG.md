@@ -4,6 +4,17 @@ All notable changes to the MariaDB contributor Codex plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [26.12.1] - 2026-12-11
+
+### Changed
+
+- Skills re-vendored from `mariadb-corporation/mariadb-shell`
+  `.claude/skills/` at commit `1224622` (synced 2026-12-12); the plugin's 3
+  skills are unchanged.
+- Version bumped to 26.12.1 to stay in lockstep with the other plugins. This
+  plugin ships skills only and no MCP server, so the `MARIADB_SHELL_VERSION`
+  floor does not apply here.
+
 ## [26.12.0] - 2026-12-03
 
 ### Changed
