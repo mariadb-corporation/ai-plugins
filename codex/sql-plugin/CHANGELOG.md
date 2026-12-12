@@ -4,10 +4,25 @@ All notable changes to the MariaDB SQL Codex plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [26.12.1] - 2026-12-11
 
 ### Changed
 
+- `MARIADB_SHELL_VERSION`, the *minimum* `mariadb-shell` the launcher accepts,
+  now defaults to `26.12.1`, the newest published `mariadb-shell` release. An
+  install already at or above that version is still used as-is; only a machine
+  below it fetches anything. MariaDB Shell 26.12.1 is the first release whose
+  Apple silicon package runs on macOS 15; 26.12.0's needed macOS 26.
+- `MARIADB_RESTD_VERSION`, the lowest MariaDB REST Daemon the MCP server
+  accepts when an agent sets one up without naming a version, now defaults to
+  `26.12.1`, the newest published rest-daemon release. It no longer crashes on
+  a SCRAM login response with an unknown nonce, and its macOS packages run
+  from macOS 15.
+- Skills re-vendored from `mariadb-corporation/mariadb-docs` `agent-skills/`
+  at commit `a3fd5a9` (synced 2026-12-12). `JSON_ARRAYAGG` and
+  `JSON_OBJECTAGG` move from `mariadb-json-functions` to
+  `mariadb-aggregate-functions`, with the other aggregate functions.
+  This plugin's 47 skills are otherwise unchanged from upstream.
 - The CLI guard covers the `dba` functions of MariaDB Shell: a
   `mariadb-shell -- dba <group> vendor <method>` call (or `-- dba list vendors`)
   that an MCP tool wraps is denied and names that tool (`dba.list_vendors`,
@@ -25,6 +40,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - The CLI guard lets a request for one function's help run:
   `mariadb-shell -- dba create vendor object --help` and the like print the
   call's syntax and run nothing, so they are no longer denied.
+- Version bumped to 26.12.1 to stay in lockstep with the other plugins.
 
 ## [26.12.0] - 2026-12-03
 
