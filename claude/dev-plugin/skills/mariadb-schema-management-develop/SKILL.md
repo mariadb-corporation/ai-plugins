@@ -509,7 +509,17 @@ give the review link (see "Handing the project back" in
 `mariadb-schema-management`). The exception is a stored reference in
 `schemaDependencies`, which `msm.import_schema_reference` adds (see "Other
 schemas' objects"); linking another project there is done in the
-extension (Edit MSM Project, Referenced Schemas). Never edit `msm.project.json` or section 160 by
+extension (Edit MSM Project, Referenced Schemas).
+
+Renaming the schema of a project that other projects link to also changes
+those projects, in development only. Each link gets the new name and folder,
+and so do the `schema.` qualifiers of their foreign keys and views, and their
+diagram figures. A stored reference of the old name is not changed. A linking
+project that has releases has to move its keys in its next release. Tell the
+user this when they ask to rename such a schema, and to check the linking
+projects afterwards. This needs a MariaDB Shell newer than 26.12.1.
+
+Never edit `msm.project.json` or section 160 by
 hand, and don't run `mariadb-shell -- msm ...` from a shell instead: the
 command line skips the check on which projects the user lets LLMs work on.
 
