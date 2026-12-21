@@ -191,7 +191,7 @@ Either all edits are written or none is. The result has `rows`, the diagrams vie
 
 ## Schema Diagram Tools
 
-Section 160 of the development script holds the `msm_schema_diagrams` view. It has one `schema_definition` row with a snapshot of the schema objects that the `CREATE` statements define, and one row for each diagram. The `create` and `layout` actions make the snapshot again first where the development script changed.
+Section 160 of the development script holds the `msm_metadata` view. It has one `schema_definition` row with a snapshot of the schema objects that the `CREATE` statements define, and one row for each diagram. The `create` and `layout` actions make the snapshot again first where the development script changed. A schema deployed by an older version of msm has the view as `msm_schema_diagrams` on the server. msm reads either name, and an upgrade deployment drops the old view.
 
 | Tool | Arguments | Description |
 | --- | --- | --- |
