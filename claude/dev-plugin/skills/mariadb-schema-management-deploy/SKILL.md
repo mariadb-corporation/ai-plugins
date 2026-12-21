@@ -119,6 +119,9 @@ holds `status`:
   lists the differences; show them to the user.
 - **`failed`:** `reason` says why it could not verify.
 
+The comparison needs `mariadb-lsp`, as `msm.compare_schema` does: without it
+the deployment can't be verified and leaves no fingerprint.
+
 `uncertain` counts texts msm can't tell rewritten from changed, as in the
 drift check. **Keep `verify` on.** A verified deployment leaves a fingerprint
 in the server's `msm_metadata` VIEW: a `deployment` row (format
@@ -210,7 +213,7 @@ install is unaffected.
 - Follow the table-design defaults in mariadb-schema-management when adding tables.
 - Deploy the **generated** script only; never a hand-edited deployment file.
 - Keep `verify` on (the default): its fingerprint makes the next drift check
-  fast and lets it run without `mariadb-lsp`.
+  fast and lets it run without `mariadb-lsp` (the verification itself needs it).
 - Use `backup=True` for production upgrades so a failure is recoverable.
 - On large tables or Galera, check the project's `onlineAlter` before an
   upgrade; set the limits that depend on the environment with `online_alter=`.
