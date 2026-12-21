@@ -214,9 +214,8 @@ miss its objects). The diagrams are made and changed with the diagram tools
 (see `-develop`), which make the snapshot again first where the script changed. Once
 the VIEW is larger than the project's `maxInlineSectionSize` (default 16 KB, in
 `msm.project.json`) msm keeps it in `development/sections/160_schema_diagrams.sql`,
-included with SOURCE. A schema deployed by an older msm has this VIEW as
-`msm_schema_diagrams` on the server; msm reads either name, and an upgrade
-deployment drops the old one.
+included with SOURCE. (Servers deployed by an older msm have it as
+`msm_schema_diagrams`; msm reads both.)
 
 **Delimiter/placement rule** (why the split exists): in the generated deployment
 script, sections **140, 240, 170, 270** become the *body of a stored procedure*
