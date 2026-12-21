@@ -115,23 +115,29 @@ script runs:
 - that release's version file wasn't changed after the deployment.
 
 A schema deployed by an older msm has no record of what was deployed, so it
-is compared with the release file instead (`against: release`). A fresh
-install is not checked. The check needs `mariadb-lsp`.
+is compared with the release file instead (`against: release`). A first
+deployment, or one already on the target version, is not checked and its
+answer has no `driftCheck`. The check needs `mariadb-lsp`.
 
 - **Drift:** the deployment fails and nothing has run. The message names the
-  objects that differ and the `msm.compare_schema` call that lists the
-  differences (`expected` is `deployed` or a version, `actual` is `live` or a
-  version). Run that call and show the user what drifted. Then ask whether to
+  objects that differ and the `msm.compare_schema` call that lists them
+  (`expected` is `deployed` or a version, `actual` is `live` or a version); a
+  changed version file is reported as "The release file of x.y.z was changed
+  after it was deployed". Run that call and show the user what drifted. Then ask whether to
   bring the server back to its release, change the project to match, or deploy
   without the check. **Never retry without `check_drift` on your own.**
-- **Could not run** (no `mariadb-lsp`, the version file missing): the
-  deployment also fails. Tell the user why; don't drop the check unasked.
+- **Could not run** (no `mariadb-lsp`, the version file missing, an
+  `msm_metadata` VIEW the account can't read): the deployment also fails. Tell the user why; don't drop the check unasked.
 - **Clean:** the answer has `driftCheck: {status: "clean", version, against:
-  "deployed" | "release"}`, with `uncertain` where part of the comparison
-  could not be made, and a "Drift check:" sentence in `result`. Report both.
+  "deployed" | "release"}` and a "Drift check:" sentence in `result`; report
+  them. `uncertain`, when present, counts texts the server keeps in its own
+  form (view `SELECT`s, `CHECK` and generated-column expressions) where msm
+  can't tell a rewrite from a change. Mention it; it is not drift.
 - Left out, the project's `checkDrift` setting decides (false where unset;
   `msm.get_project_information` shows it). An agent can't change that
-  setting. Suggest that a team turns it on in the MariaDB extension.
+  setting: pass `check_drift` on each deployment instead. Suggest that a team
+  turns it on in the MariaDB extension (Edit MSM Project, Project, Check for
+  Drift Before an Upgrade; an older extension lacks it).
   `check_drift=False` turns the check off for one deployment.
 - Pass `check_drift=True` for upgrades of shared servers (staging,
   production).
