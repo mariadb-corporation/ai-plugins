@@ -43,6 +43,7 @@ names the versions.
        backup_directory="...", # optional; where the backup is written
        online_alter={...},     # optional; this deployment's online ALTER limits
        check_references=True,  # optional; see "Referenced schemas"
+       verify=True,            # optional, default True; see "Verification"
    )
 ```
 
@@ -77,6 +78,47 @@ with a clear `SIGNAL` error when it cannot safely proceed:
 `deploymentScriptVersions`, the two gap lists) reads the project folder, not
 the server. To see what a server has, query the view through the connection:
 ``db.execute_sql(connection_id=conn, sql="SELECT * FROM `<schema>`.`msm_schema_version`")``.
+
+## Verification
+
+After a deployment that succeeds, `msm.deploy_schema` compares the schema on
+the server with the release it just deployed: the same comparison as
+`msm.compare_schema(connection_id=conn, expected="<version>", actual="live")`,
+with the deployment's substitutions. It only reports: the deployment stands
+whatever it finds. The tool still returns a message string, and its last
+sentence gives the result:
+
+- **"Verified: the schema on the server matches release X."** Done. It may go
+  on to say that N texts the server keeps in its own form (view SELECTs,
+  expressions) could not be told rewritten from changed; mention that, and list
+  them with `msm.compare_schema` if the user wants.
+- **"Verification: the schema on the server differs from release X in N
+  object(s): ..."** Call `msm.compare_schema(connection_id=conn,
+  expected="X", actual="live")` to list the differences and report them to
+  the user.
+- **"Not verified: comparing `<schema>` with release X failed. ..."** The
+  deployment still succeeded; tell the user why it could not be checked
+  (e.g. no mariadb-lsp, an unreadable release).
+
+The structured result carries the same as `verification`: `status`
+(`verified`, `differs` or `failed`), `version`, and `objects` (`{kind, name}`,
+for `differs`), `uncertain` (a count, for `verified`) or `reason` (for
+`failed`). Read `verification.status` rather than parsing the sentence where
+you get it.
+
+Nothing is verified when the deployment changed nothing (the server was
+already on that version, or on a newer one). The full differences also go to
+msm's update log, `msm_schema_update_log.txt`.
+
+- **Never redeploy or roll back because of a difference.** Right after a clean
+  deployment it is usually a change someone made by hand on the server, or an
+  upgrade path that ends differently from a fresh install (e.g. column order
+  after `ADD COLUMN`). Report it; the user decides.
+- `verify=False` skips the check, e.g. for a very large schema where the
+  extra `SHOW CREATE` pass matters.
+- It needs a MariaDB Shell newer than 26.12.1. An older one takes no `verify`
+  argument and its message has no verification sentence: there, compare with
+  `msm.compare_schema` yourself when the user wants the deployment checked.
 
 ## Referenced schemas
 
@@ -147,6 +189,9 @@ install is unaffected.
 - A schema the project refers to is never created by the deployment: deploy
   with `check_references=True` so a missing one is found before anything
   runs (see "Referenced schemas").
+- Read the verification sentence of the result; on a difference, list it with
+  `msm.compare_schema` and report it, never redeploy or roll back on your own
+  (see "Verification").
 - Re-running the same version is safe (idempotent objects re-create cleanly; the
   create/upgrade dispatcher is version-guarded).
 

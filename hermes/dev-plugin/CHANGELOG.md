@@ -4,6 +4,18 @@ All notable changes to the MariaDB Hermes Agent plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `mariadb-schema-management-deploy` has a "Verification" section:
+  `msm.deploy_schema` now compares the schema on the server with the release
+  it deployed (`verify`, on by default) and ends its message with a sentence
+  saying whether it matches (also as `verification` in the structured
+  result). On a difference the agent lists it with
+  `msm.compare_schema` and reports it, and never redeploys or rolls back on
+  its own. Needs a MariaDB Shell newer than 26.12.1.
+
 ## [26.12.1] - 2026-12-11
 
 ### Changed

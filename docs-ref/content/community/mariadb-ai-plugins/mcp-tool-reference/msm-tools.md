@@ -301,10 +301,31 @@ Deploys a schema version to a server. If the schema exists, it is upgraded to th
 | `backup_directory` | Where to write the backup. |
 | `online_alter` | Optional. The online `ALTER TABLE` limits for this deployment, which take precedence over the project's `onlineAlter` setting. The keys are `enabled`, `maxRebuildBytes`, `galeraMaxBytes`, `nboLock`, `maxLockedBytes`, `lockWait`, `maxRetries`, and `tables`. |
 | `check_references` | Optional. Whether to check, before any script runs, that the server has the tables, views, and columns of other schemas that the version's foreign keys and views name. A deployment that lacks one is refused, naming what is missing and, for a linked project, the project to deploy first. Default: the project's `checkReferences` setting, or `False` if it isn't set. |
+| `verify` | Optional. Whether to compare the schema on the server with the deployed release after a deployment that succeeds, as `msm.compare_schema` does with `expected` set to the version and `actual` set to `live`. Default: `True`. |
 
 An upgrade runs each `ALTER TABLE` in the least disruptive way that the server accepts: `INSTANT`, then `NOCOPY`, `INPLACE`, and `COPY` with `LOCK=NONE`, and then with a lock.
 
 The deployment scripts run with foreign key checks off, so without `check_references`, a deployment succeeds on a server that lacks a referenced schema's tables.
+
+The result has `result`, the message. When `verify` is on and the deployment changed the schema, the message's last sentence is one of these:
+
+* `Verified: the schema on the server matches release X.` It can be followed by a count of texts that the server keeps in its own form, such as view `SELECT` statements and expressions, that couldn't be told rewritten from changed.
+* `Verification: the schema on the server differs from release X in N object(s): ...` List the differences with `msm.compare_schema`, with `expected` set to the version and `actual` set to `live`.
+* `Not verified: comparing <schema> with release X failed.` followed by the reason, such as a missing mariadb-lsp.
+
+The result then also has `verification`, so an agent can read `verification.status` instead of the sentence:
+
+| Field | Description |
+| --- | --- |
+| `status` | `verified`, `differs`, or `failed`. |
+| `version` | The release that the schema was compared with. |
+| `objects` | With `differs` only. The objects that differ, as `{kind, name}` entries, where `kind` is `tables`, `views`, and so on. |
+| `uncertain` | With `verified` only, when it is more than 0. The number of texts that couldn't be told rewritten from changed. |
+| `reason` | With `failed` only. Why the comparison failed. |
+
+`verification` is left out when the deployment changed nothing and when `verify` is `False`.
+
+The verification only reports: the deployment stands whatever it finds. The full differences are also written to `msm_schema_update_log.txt`. A difference right after a clean deployment usually comes from changes made by hand on the server, or from an upgrade path that ends differently from a fresh install, such as the column order after `ADD COLUMN`.
 
 ## msm.list_live_schema_objects
 
