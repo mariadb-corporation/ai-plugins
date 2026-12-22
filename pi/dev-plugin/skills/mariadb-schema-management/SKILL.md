@@ -24,6 +24,8 @@ create project + author initial schema   →  mariadb-schema-management-create
         │
         ▼
 develop the next version in _next.sql     →  mariadb-schema-management-develop
+  ├─ schema diagrams                       →  mariadb-schema-management-diagrams
+  └─ other schemas' tables, FKs into them  →  mariadb-schema-management-referenced-schemas
         │
         ▼
 prepare release vX  +  FILL update script  →  mariadb-schema-management-release
@@ -66,8 +68,8 @@ deploy vX (create fresh OR upgrade)        →  mariadb-schema-management-deploy
 `yearOfCreation`, `yearOfLastUpdate`, `tracksUpdates`), `license` (`BSD`,
 `GPL-2.0`, `MIT`, `None` or `CUSTOM` with a `customLicense` text),
 `onlineAlter` (see `-deploy`), `maxInlineSectionSize`, `substitutions`,
-`schemaDependencies` (see "Referenced schemas" below) and `checkReferences`
-(see `-deploy`). Read them with
+`schemaDependencies` (see "Referenced schemas" below), `checkReferences`
+and `checkDrift` (see `-deploy`). Read them with
 `msm.get_project_information`. They are
 changed in the MariaDB extension (its `msm.set_project_settings` tool is not
 served to agents), which also updates the notices and license blocks of the
@@ -98,10 +100,10 @@ those schemas. An entry has one of two forms:
 
 msm reads a referenced schema again by itself when its file or its linked
 project changed. Referenced schemas need a MariaDB Shell newer than 26.12.1.
-How to import a reference, change it, check it against the server, add
-foreign keys into it and show it on a diagram is in
-`mariadb-schema-management-develop`, "Other schemas' objects"; the check for
-them before a deployment is in `mariadb-schema-management-deploy`.
+How to import a reference, change it, check it against the server and add
+foreign keys into it is in `mariadb-schema-management-referenced-schemas`;
+showing its tables on a diagram in `mariadb-schema-management-diagrams`; the
+check for them before a deployment in `mariadb-schema-management-deploy`.
 
 Versions use **semantic versioning** (`major.minor.patch`). The development file
 carries the `_next` suffix (no version in the name); the version is stored in the
@@ -150,7 +152,7 @@ refuses it for two errors:
 | 130 | Helper routines used during creation — names must start `msm_` |
 | **140** | **Non-idempotent: `CREATE TABLE`, `CREATE SEQUENCE` + base-data `INSERT`s** |
 | **150** | **Idempotent: VIEWs / PROCEDUREs / FUNCTIONs / TRIGGERs / EVENTs** — run in full on every deployment |
-| 160 | Schema diagrams: the `msm_schema_diagrams` VIEW — **written by msm, never by hand** (see below) |
+| 160 | Schema diagrams and metadata: the `msm_metadata` VIEW — **written by msm, never by hand** (see below) |
 | 170 | Authorization: `CREATE ROLE IF NOT EXISTS` / `GRANT` — run in full on every deployment |
 | 180 | Optional MariaDB REST Service endpoints (`CREATE OR REPLACE REST ...`) — run in full on every deployment; updates endpoints in place and keeps their ids, but never removes one (that is the update script's 280). Write it with `CREATE REST ...` and `DROP REST ...` statements sent to `msm.set_schema_statements` (see `-develop`) |
 | 190 | Removal of the `msm_` helpers |
@@ -200,21 +202,24 @@ routine DROPs such scripts keep in 290).
   on an upgrade it runs before 170 creates a new role, and the deployment fails
   (error 1133, because the scripts set `NO_AUTO_CREATE_USER`).
 
-**Schema diagrams (section 160).** The `msm_schema_diagrams` VIEW (`name`,
+**Schema diagrams (section 160).** The `msm_metadata` VIEW (`name`,
 `format`, `document`) holds one row `schema_definition` (format `msm-schema/1`):
 a snapshot of the schema objects the CREATE statements define, as the MariaDB SQL
 language server (`mariadb-lsp`) outlines them; and one row per EER diagram
-(format `msm-diagram/1`: layers, figures, connections). **The CREATE statements
+(format `msm-diagram/1`: layers, figures, connections). On a server, a
+verified deployment adds a `deployment` row (format `msm-deployment/1`), the
+fingerprint the drift check reads (see `-deploy`). **The CREATE statements
 are the source of truth** — never edit section 160.
 `msm.set_schema_statements` makes the snapshot
 again (first, too, when the script was edited by hand), and so does
 `msm.prepare_release`, which **fails without `mariadb-lsp`, or when a
 statement of the development script cannot be parsed** (the snapshot would
 miss its objects). The diagrams are made and changed with the diagram tools
-(see `-develop`), which make the snapshot again first where the script changed. Once
+(see `mariadb-schema-management-diagrams`), which make the snapshot again first where the script changed. Once
 the VIEW is larger than the project's `maxInlineSectionSize` (default 16 KB, in
 `msm.project.json`) msm keeps it in `development/sections/160_schema_diagrams.sql`,
-included with SOURCE.
+included with SOURCE. (Servers deployed by an older msm have it as
+`msm_schema_diagrams`; msm reads both.)
 
 **Delimiter/placement rule** (why the split exists): in the generated deployment
 script, sections **140, 240, 170, 270** become the *body of a stored procedure*
@@ -296,7 +301,8 @@ A request that begins with a line like `[MSM diagram "Orders" of
 /path/shop.msm.project; selected: orders, customers]` comes from the MariaDB
 VS Code extension: it names the project, the diagram and the figures the user
 means by "this". Changing such a diagram ("move orders to the left", "put
-these on a layer Sales", "make customers.email VARCHAR(320)") is covered in
+these on a layer Sales") is covered in `mariadb-schema-management-diagrams`;
+changing the schema that way ("make customers.email VARCHAR(320)") in
 `mariadb-schema-management-develop`.
 
 ## Handing the project back: the review link
@@ -362,7 +368,9 @@ Do not change an existing table's primary-key strategy unless requested.
 ## See Also
 
 - `mariadb-schema-management-create` — scaffold or import the project (from a server or a Workbench model) and author the initial schema.
-- `mariadb-schema-management-develop` — evolve `_next.sql` for the next version, incl. referenced schemas and SOURCE breakout files.
+- `mariadb-schema-management-develop` — evolve `_next.sql` for the next version, incl. REST endpoints and SOURCE breakout files.
+- `mariadb-schema-management-diagrams` — create, lay out and edit the schema diagrams; requests from a diagram open in the MariaDB extension.
+- `mariadb-schema-management-referenced-schemas` — other schemas' tables the project's foreign keys and diagrams need.
 - `mariadb-schema-management-release` — prepare a release, fill the update script, generate the deployment script.
 - `mariadb-schema-management-deploy` — create or upgrade a schema on a live server.
 - `mariadb-schema-management-extension` — run, write, test and publish MSM extensions (shell plugins that generate SQL into a project).

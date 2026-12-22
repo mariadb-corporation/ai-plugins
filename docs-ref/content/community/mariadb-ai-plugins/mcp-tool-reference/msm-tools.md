@@ -182,7 +182,7 @@ With `schema`, no migration is kept, edits of routines, triggers, and events are
 
 The `op` of an edit takes these values: `rename_table`, `rename_view`, `rename_column`, `rename_routine`, `add_table`, `drop_table`, `add_column` (with `after` or `first`), `modify_column` (`table`, `column`, `new_column`), `drop_column`, `set_table_options` (`null` removes an option), `add_index`, `drop_index`, `set_primary_key`, `add_foreign_key`, `drop_foreign_key`, `add_view`, `replace_view`, `drop_view`, `add_routine`, `replace_routine`, `drop_routine`, `add_trigger`, `replace_trigger`, `rename_trigger`, `drop_trigger`, `add_event`, `replace_event`, `rename_event`, `drop_event`, `add_sequence`, `rename_sequence`, and `drop_sequence`. Objects are given in the shape that the schema snapshot of `msm.get_schema_diagrams` has them. A member that an object leaves out takes the snapshot's default, so `modify_column` needs the column's complete definition. A routine edit needs `kind`, `procedure` or `function`, only when both kinds have the name.
 
-Either all edits are written or none is. The result has `rows`, the diagrams view afterwards with the new `source_hash`, the `files` written, the `migration` statements kept for the next update script, and `notes` on what the edits couldn't change.
+Either all edits are written or none is. The result has `rows`, the `msm_metadata` view afterwards with the new `source_hash`, the `files` written, the `migration` statements kept for the next update script, and `notes` on what the edits couldn't change.
 
 ```json
 {"op": "modify_column", "table": "customers", "column": "email",
@@ -191,7 +191,7 @@ Either all edits are written or none is. The result has `rows`, the diagrams vie
 
 ## Schema Diagram Tools
 
-Section 160 of the development script holds the `msm_schema_diagrams` view. It has one `schema_definition` row with a snapshot of the schema objects that the `CREATE` statements define, and one row for each diagram. The `create` and `layout` actions make the snapshot again first where the development script changed.
+Section 160 of the development script holds the `msm_metadata` view. It has one `schema_definition` row with a snapshot of the schema objects that the `CREATE` statements define, and one row for each diagram. On a server, a verified deployment adds a `deployment` row, its fingerprint (see `verify` of `msm.deploy_schema`). The `create` and `layout` actions make the snapshot again first where the development script changed. On a server deployed by an older msm the view is `msm_schema_diagrams`; msm reads either name, and an upgrade deployment drops the old view.
 
 | Tool | Arguments | Description |
 | --- | --- | --- |
@@ -301,31 +301,16 @@ Deploys a schema version to a server. If the schema exists, it is upgraded to th
 | `backup_directory` | Where to write the backup. |
 | `online_alter` | Optional. The online `ALTER TABLE` limits for this deployment, which take precedence over the project's `onlineAlter` setting. The keys are `enabled`, `maxRebuildBytes`, `galeraMaxBytes`, `nboLock`, `maxLockedBytes`, `lockWait`, `maxRetries`, and `tables`. |
 | `check_references` | Optional. Whether to check, before any script runs, that the server has the tables, views, and columns of other schemas that the version's foreign keys and views name. A deployment that lacks one is refused, naming what is missing and, for a linked project, the project to deploy first. Default: the project's `checkReferences` setting, or `False` if it isn't set. |
-| `verify` | Optional. Whether to compare the schema on the server with the deployed release after a deployment that succeeds, as `msm.compare_schema` does with `expected` set to the version and `actual` set to `live`. Default: `True`. |
+| `check_drift` | Optional. For an upgrade, whether to check, before any script runs, that the schema on the server is still what its release deployed and that the release's version file has not changed since. A schema deployed by an older version of MSM is compared with the release file instead. Drift fails the deployment before anything runs, naming the objects and the `msm.compare_schema` call that lists the differences. The check reads the deployment's fingerprint first and doesn't compare a side whose hashes still match; when both match, it doesn't need `mariadb-lsp`. A check that can't run also fails the deployment, for example without `mariadb-lsp` where a comparison is needed, or when the account can't read the `msm_metadata` view. A first deployment, or one already on the version, isn't checked. Default: the project's `checkDrift` setting, or `False` if it isn't set. |
+| `verify` | Whether to compare the schema on the server with the deployed release once the deployment succeeded. The result is reported in the message and in `verification`: `status` `verified`, `differs` with the `objects` that differ, or `failed` with the `reason`. The deployment stands whatever it finds. The comparison needs `mariadb-lsp`; without it, the deployment isn't verified and no fingerprint is written. A verified deployment writes a fingerprint, a `deployment` row in the schema's `msm_metadata` view, that the next drift check compares first. Default: `True`. |
+
+`check_references`, `check_drift`, and `verify` require a MariaDB Shell release later than 26.12.1.
 
 An upgrade runs each `ALTER TABLE` in the least disruptive way that the server accepts: `INSTANT`, then `NOCOPY`, `INPLACE`, and `COPY` with `LOCK=NONE`, and then with a lock.
 
 The deployment scripts run with foreign key checks off, so without `check_references`, a deployment succeeds on a server that lacks a referenced schema's tables.
 
-The result has `result`, the message. When `verify` is on and the deployment changed the schema, the message's last sentence is one of these:
-
-* `Verified: the schema on the server matches release X.` It can be followed by a count of texts that the server keeps in its own form, such as view `SELECT` statements and expressions, that couldn't be told rewritten from changed.
-* `Verification: the schema on the server differs from release X in N object(s): ...` List the differences with `msm.compare_schema`, with `expected` set to the version and `actual` set to `live`.
-* `Not verified: comparing <schema> with release X failed.` followed by the reason, such as a missing mariadb-lsp.
-
-The result then also has `verification`, so an agent can read `verification.status` instead of the sentence:
-
-| Field | Description |
-| --- | --- |
-| `status` | `verified`, `differs`, or `failed`. |
-| `version` | The release that the schema was compared with. |
-| `objects` | With `differs` only. The objects that differ, as `{kind, name}` entries, where `kind` is `tables`, `views`, and so on. |
-| `uncertain` | With `verified` only, when it is more than 0. The number of texts that couldn't be told rewritten from changed. |
-| `reason` | With `failed` only. Why the comparison failed. |
-
-`verification` is left out when the deployment changed nothing and when `verify` is `False`.
-
-The verification only reports: the deployment stands whatever it finds. The full differences are also written to `msm_schema_update_log.txt`. A difference right after a clean deployment usually comes from changes made by hand on the server, or from an upgrade path that ends differently from a fresh install, such as the column order after `ADD COLUMN`.
+A deployment with a clean drift check returns `driftCheck` with `status` `clean`, the `version`, `against`, which is `deployed` or `release`, and `method`, which is `fingerprint` when the deployment fingerprint matched and no comparison ran, or `comparison`. `uncertain`, when present, counts the texts that the server keeps in its own form, such as view `SELECT` statements and `CHECK` and generated-column expressions, where MSM can't tell a rewrite from a change. Use `check_drift` for upgrades of shared servers, such as staging and production. An agent can't change the `checkDrift` setting. In the MariaDB VS Code extension, it is **Check for Drift Before an Upgrade** on the Project tab of Edit MSM Project.
 
 ## msm.list_live_schema_objects
 

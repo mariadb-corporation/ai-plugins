@@ -8,13 +8,37 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- `mariadb-schema-management-deploy` has a "Verification" section:
-  `msm.deploy_schema` now compares the schema on the server with the release
-  it deployed (`verify`, on by default) and ends its message with a sentence
-  saying whether it matches (also as `verification` in the structured
-  result). On a difference the agent lists it with
-  `msm.compare_schema` and reports it, and never redeploys or rolls back on
-  its own. Needs a MariaDB Shell newer than 26.12.1.
+- `mariadb-schema-management-deploy` teaches `msm.deploy_schema`'s
+  `verify` (on by default): after a deployment msm compares the server's
+  schema with the release, and a verified deployment leaves a fingerprint row
+  in `msm_metadata` that the next drift check reads first. When it matches,
+  the check needs no comparison and no `mariadb-lsp` (`driftCheck.method`
+  `fingerprint`). The skills now describe `msm_metadata` as more than a
+  diagrams VIEW.
+
+- `mariadb-schema-management-deploy` teaches `msm.deploy_schema`'s
+  `check_drift`: before an upgrade it checks that the server's schema and its
+  release's version file are unchanged since the deployment. On drift the
+  agent shows the user what changed and asks how to go on, and never retries
+  without the check by itself. Recommended for shared servers; the project
+  setting `checkDrift` sets the default. Needs a MariaDB Shell newer than
+  26.12.1.
+
+- `mariadb-rest-service-create` has a new "What LLMs Often Miss" section: a
+  column that holds the owning user's id (`user_id`, `owner_id`,
+  `created_by`, ...) gets `@ROWOWNERSHIP` and the view `AUTHENTICATION
+  REQUIRED`, even when nobody asked. It lists the usual mistakes (a plain
+  field, filtering on the client, an `INT` or `CHAR(36)` owner column, two
+  ownership fields) and shows an example.
+- `mariadb-schema-management-develop` is split in three, as at 841 lines it
+  was close to the 50 KB a harness reads of a skill at once. Two new skills
+  take its larger parts, word for word: `mariadb-schema-management-diagrams`
+  (creating, laying out and editing schema diagrams, and requests from a
+  diagram open in the MariaDB extension) and
+  `mariadb-schema-management-referenced-schemas` (other schemas' tables, and
+  foreign keys into them). `develop` keeps the schema changes, REST endpoints
+  and SOURCE breakout files, and the MSM skills link to the new ones where a
+  task needs them. Brings the plugin to 88 skills.
 
 ## [26.12.1] - 2026-12-11
 

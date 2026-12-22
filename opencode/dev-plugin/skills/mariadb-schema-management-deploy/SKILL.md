@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management-deploy
-description: "Deploy a MariaDB Schema Management (MSM) schema version onto a live server with msm.deploy_schema — running the generated deployment script over an open db.connect connection to create the schema fresh or upgrade any prior released version to the target, optionally taking a backup first, with the ALTER TABLE statements of an upgrade run online within the project's onlineAlter limits. Use when installing or upgrading an MSM-managed schema on a MariaDB server, applying a schema deployment/migration, tuning online ALTER TABLE for a deployment, or checking which versions are deployable. Read mariadb-schema-management first for the section model."
+description: "Deploy a MariaDB Schema Management (MSM) schema version onto a live server with msm.deploy_schema — running the generated deployment script over an open db.connect connection to create the schema fresh or upgrade any prior released version to the target, optionally taking a backup first, with the ALTER TABLE statements of an upgrade run online within the project's onlineAlter limits, and refusing an upgrade when the server's schema drifted from its deployed release (check_drift). Use when installing or upgrading an MSM-managed schema on a MariaDB server, applying a schema deployment/migration, tuning online ALTER TABLE for a deployment, or checking which versions are deployable, or checking a server for drift before an upgrade. Read mariadb-schema-management first for the section model."
 ---
 
 # MSM — Deploying a Schema Version
@@ -43,14 +43,16 @@ names the versions.
        backup_directory="...", # optional; where the backup is written
        online_alter={...},     # optional; this deployment's online ALTER limits
        check_references=True,  # optional; see "Referenced schemas"
-       verify=True,            # optional, default True; see "Verification"
+       check_drift=True,       # optional; see "Drift check"
+       verify=True,            # optional, the default; see "Verification"
    )
 ```
 
 `msm.deploy_schema` runs the deployment script on that connection. It requires an
 open connection (that is why the tool is only available alongside the `db.*`
 group). With `backup=True`, an existing schema is dumped first so a failed
-upgrade can be restored.
+upgrade can be restored. `check_references`, `check_drift` and `verify` need a
+MariaDB Shell newer than 26.12.1.
 
 ## Create-or-upgrade semantics
 
@@ -79,51 +81,10 @@ with a clear `SIGNAL` error when it cannot safely proceed:
 the server. To see what a server has, query the view through the connection:
 ``db.execute_sql(connection_id=conn, sql="SELECT * FROM `<schema>`.`msm_schema_version`")``.
 
-## Verification
-
-After a deployment that succeeds, `msm.deploy_schema` compares the schema on
-the server with the release it just deployed: the same comparison as
-`msm.compare_schema(connection_id=conn, expected="<version>", actual="live")`,
-with the deployment's substitutions. It only reports: the deployment stands
-whatever it finds. The tool still returns a message string, and its last
-sentence gives the result:
-
-- **"Verified: the schema on the server matches release X."** Done. It may go
-  on to say that N texts the server keeps in its own form (view SELECTs,
-  expressions) could not be told rewritten from changed; mention that, and list
-  them with `msm.compare_schema` if the user wants.
-- **"Verification: the schema on the server differs from release X in N
-  object(s): ..."** Call `msm.compare_schema(connection_id=conn,
-  expected="X", actual="live")` to list the differences and report them to
-  the user.
-- **"Not verified: comparing `<schema>` with release X failed. ..."** The
-  deployment still succeeded; tell the user why it could not be checked
-  (e.g. no mariadb-lsp, an unreadable release).
-
-The structured result carries the same as `verification`: `status`
-(`verified`, `differs` or `failed`), `version`, and `objects` (`{kind, name}`,
-for `differs`), `uncertain` (a count, for `verified`) or `reason` (for
-`failed`). Read `verification.status` rather than parsing the sentence where
-you get it.
-
-Nothing is verified when the deployment changed nothing (the server was
-already on that version, or on a newer one). The full differences also go to
-msm's update log, `msm_schema_update_log.txt`.
-
-- **Never redeploy or roll back because of a difference.** Right after a clean
-  deployment it is usually a change someone made by hand on the server, or an
-  upgrade path that ends differently from a fresh install (e.g. column order
-  after `ADD COLUMN`). Report it; the user decides.
-- `verify=False` skips the check, e.g. for a very large schema where the
-  extra `SHOW CREATE` pass matters.
-- It needs a MariaDB Shell newer than 26.12.1. An older one takes no `verify`
-  argument and its message has no verification sentence: there, compare with
-  `msm.compare_schema` yourself when the user wants the deployment checked.
-
 ## Referenced schemas
 
 A project may have foreign keys and views that name tables of other schemas
-(`schemaDependencies`, see `mariadb-schema-management`). The deployment never
+(`schemaDependencies`, see `mariadb-schema-management-referenced-schemas`). The deployment never
 creates those schemas, and the scripts run with foreign key checks off, so
 without a check a missing referenced table is only found later.
 
@@ -144,7 +105,74 @@ again.
   `check_references=False` turns the check off for one deployment.
 - Pass `check_references=True` for a project with `schemaDependencies`
   unless the user wants the deployment to run without the other schemas.
-- It needs a MariaDB Shell newer than 26.12.1.
+
+## Drift check
+
+`msm.deploy_schema(..., check_drift=True)` checks an upgrade before any
+script runs:
+
+- the schema on the server is still what its release deployed (nobody changed
+  it by hand since);
+- that release's version file wasn't changed after the deployment.
+
+A schema deployed by an older msm has no record of what was deployed, so it
+is compared with the release file instead (`against: release`). A first
+deployment, or one already on the target version, is not checked and its
+answer has no `driftCheck`. The check reads the deployment's fingerprint
+first (see "Verification"). Where it matches (the objects only on the same
+server version), no comparison runs and `mariadb-lsp` isn't needed; otherwise
+the check needs `mariadb-lsp`.
+
+- **Drift:** the deployment fails and nothing has run. The message names the
+  objects that differ and the `msm.compare_schema` call that lists them
+  (`expected` is `deployed` or a version, `actual` is `live` or a version); a
+  changed version file is reported as "The release file of x.y.z was changed
+  after it was deployed". Run that call and show the user what drifted. Then
+  ask whether to bring the server back to its release, change the project to match, or deploy
+  without the check. **Never retry without `check_drift` on your own.**
+- **Could not run** (no `mariadb-lsp`, the version file missing, an
+  `msm_metadata` VIEW the account can't read): the deployment also fails.
+  Tell the user why; don't drop the check unasked.
+- **Clean:** the answer has `driftCheck: {status: "clean", version, against:
+  "deployed" | "release", method: "fingerprint" | "comparison"}` and a
+  "Drift check:" sentence in `result`; report them (`fingerprint`: the
+  fingerprint matched and no comparison ran). `uncertain`, when present,
+  counts texts the server keeps in its own form (view `SELECT`s, `CHECK` and generated-column expressions) where msm
+  can't tell a rewrite from a change. Mention it; it is not drift.
+- Left out, the project's `checkDrift` setting decides (false where unset;
+  `msm.get_project_information` shows it). An agent can't change that
+  setting: pass `check_drift` on each deployment instead. Suggest that a team
+  turns it on in the MariaDB extension (Edit MSM Project, Project, Check for
+  Drift Before an Upgrade; an older extension lacks it).
+  `check_drift=False` turns the check off for one deployment.
+- Pass `check_drift=True` for upgrades of shared servers (staging,
+  production).
+
+## Verification
+
+Once a deployment succeeded, `msm.deploy_schema` compares the schema on the
+server with the release (`verify=True`, the default). Like the drift check's
+comparison, this needs `mariadb-lsp`. `result` says what it found, and
+`verification.status` is:
+
+- **`verified`:** the server has what the release defines. msm writes a
+  fingerprint into the server's `msm_metadata` VIEW, which the next drift check
+  reads first.
+- **`differs`:** report `objects` (`kind`, `name`); the deployment still
+  stands. For the details, run `msm.compare_schema` with the release's version
+  as `expected`.
+- **`failed`:** `reason` says why (for example no `mariadb-lsp`).
+
+`uncertain` counts as in the drift check. With `verify=False`, `differs` or
+`failed`, or when writing the fingerprint fails (the message says so), there
+is no fingerprint, and the next drift check compares the schema in full.
+Nothing is verified when the deployment changed nothing (the server was
+already on that version or a newer one).
+
+Never redeploy or roll back because of `differs`: right after a clean
+deployment it is usually a change made by hand on the server, or an upgrade
+path that ends differently from a fresh install (e.g. column order after
+`ADD COLUMN`). Report it; the user decides.
 
 ## Online ALTER TABLE
 
@@ -180,6 +208,8 @@ install is unaffected.
 
 - Follow the table-design defaults in mariadb-schema-management when adding tables.
 - Deploy the **generated** script only; never a hand-edited deployment file.
+- Keep `verify` on (the default): its fingerprint makes the next drift check
+  fast and lets it run without `mariadb-lsp`.
 - Use `backup=True` for production upgrades so a failure is recoverable.
 - On large tables or Galera, check the project's `onlineAlter` before an
   upgrade; set the limits that depend on the environment with `online_alter=`.
@@ -189,9 +219,8 @@ install is unaffected.
 - A schema the project refers to is never created by the deployment: deploy
   with `check_references=True` so a missing one is found before anything
   runs (see "Referenced schemas").
-- Read the verification sentence of the result; on a difference, list it with
-  `msm.compare_schema` and report it, never redeploy or roll back on your own
-  (see "Verification").
+- Upgrade shared servers (staging, production) with `check_drift=True`, and
+  stop and ask the user when it finds drift (see "Drift check").
 - Re-running the same version is safe (idempotent objects re-create cleanly; the
   create/upgrade dispatcher is version-guarded).
 
@@ -200,3 +229,4 @@ install is unaffected.
 - `mariadb-schema-management` — lifecycle overview and full section model.
 - `mariadb-schema-management-release` — generating the deployment script this step runs.
 - `mariadb-schema-management-develop` — the development script releases are cut from.
+- `mariadb-schema-management-referenced-schemas` — the other schemas `check_references` looks for, and keeping them in step with the server.
