@@ -61,10 +61,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   foreign keys into them). `develop` keeps the schema changes, REST endpoints
   and SOURCE breakout files, and the MSM skills link to the new ones where a
   task needs them. Brings the plugin to 88 skills.
-- The MSM skills (`mariadb-schema-management`, `-deploy`, `-develop` and
-  `-referenced-schemas`) say that `check_references`, `check_drift`, `verify`
-  and referenced schemas need MariaDB Shell 26.12.2 or later, where they said
-  "newer than 26.12.1".
+- The MSM skills (`mariadb-schema-management`, `-deploy`, `-develop`,
+  `-referenced-schemas` and `-extension`) say that `check_references`,
+  `check_drift`, `verify`, referenced schemas and MSM extensions (`msm=`)
+  need MariaDB Shell 26.12.2 or later, where they said "newer than" or "a
+  release after" 26.12.1.
 - Version bumped to 26.12.2 to stay in lockstep with the other plugins.
 
 ## [26.12.1] - 2026-12-11
