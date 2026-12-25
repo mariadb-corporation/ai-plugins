@@ -9,8 +9,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Skills re-vendored from `mariadb-corporation/mariadb-shell`
-  `.claude/skills/` at commit `43be7be` (synced 2026-12-25); the plugin's 3
-  skills are unchanged.
+  `.claude/skills/` at commit `43be7be` (synced 2026-12-25).
+  `create-shell-plugin` teaches offering a function as an MSM extension with
+  `@plugin_function(..., msm={...})`; the other 2 skills are unchanged.
 - Version bumped to 26.12.2 to stay in lockstep with the other plugins. This
   plugin ships skills only and no MCP server, so the `MARIADB_SHELL_VERSION`
   floor does not apply here.

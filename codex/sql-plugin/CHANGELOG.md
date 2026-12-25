@@ -27,6 +27,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and a faster "as of" lookup of one row by primary key (`ORDER BY row_end
   LIMIT 1`), and corrects which statements write history rows.
   This plugin's 47 skills are otherwise unchanged from upstream.
+- The CLI guard also denies the `mariadb-shell -- msm` calls that the MCP
+  tools `msm.import_schema_reference`, `msm.compare_schema`,
+  `msm.list_extensions` and `msm.run_extension` wrap, and names the tool.
 - Version bumped to 26.12.2 to stay in lockstep with the other plugins.
 
 ## [26.12.1] - 2026-12-11

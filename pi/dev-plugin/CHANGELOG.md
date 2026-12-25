@@ -30,6 +30,23 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and a faster "as of" lookup of one row by primary key (`ORDER BY row_end
   LIMIT 1`), and corrects which statements write history rows.
   The plugin's 88 skills are otherwise unchanged from upstream.
+- The MSM skills teach referenced schemas: another schema's tables and views
+  stored in the project with `msm.import_schema_reference`, foreign keys and
+  views into them, linked MSM projects and renaming a schema others link to,
+  `msm.compare_schema(reference=)`, and `msm.deploy_schema`'s
+  `check_references`, which refuses a deployment before any script runs when
+  the server lacks what the version's foreign keys and views name. The
+  overview and `create` skills cover `msm.compare_schema`.
+- New skill `mariadb-schema-management-extension`: running MSM extensions with
+  `msm.list_extensions` and `msm.run_extension`, also on a diagram, the
+  `msmCoreExt` extensions that ship with msm, and writing, testing and
+  publishing one as a MariaDB Shell plugin function declared with
+  `@plugin_function(..., msm={...})`.
+- `mariadb-schema-management-create` and `-develop` cover the diagram options
+  of `msm.edit_schema_diagram`: the `set_diagram` op (`showIndexes`,
+  `showForeignKeys`, `showSectionNames`, `description`, `pageSettings`,
+  `pages`), whole-page diagram sizes and `set_figure` resizing a figure's
+  height.
 - `mariadb-schema-management-deploy` teaches `msm.deploy_schema`'s
   `verify` (on by default): after a deployment msm compares the server's
   schema with the release, and a verified deployment leaves a fingerprint row
@@ -63,6 +80,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `check_drift`, `verify`, referenced schemas and MSM extensions (`msm=`)
   need MariaDB Shell 26.12.2 or later, where they said "newer than" or "a
   release after" 26.12.1.
+- The CLI guard also denies the `mariadb-shell -- msm` calls that the MCP
+  tools `msm.import_schema_reference`, `msm.compare_schema`,
+  `msm.list_extensions` and `msm.run_extension` wrap, and names the tool.
 - Version bumped to 26.12.2 to stay in lockstep with the other plugins.
 
 ## [26.12.1] - 2026-12-11
