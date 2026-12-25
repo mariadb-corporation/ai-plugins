@@ -11,10 +11,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `MARIADB_SHELL_VERSION`, the *minimum* `mariadb-shell` the launcher accepts,
   now defaults to `26.12.2`, the newest published `mariadb-shell` release. An
   install already at or above that version is still used as-is; only a machine
-  below it fetches anything. MariaDB Shell 26.12.2 is the first release with
-  what the MSM skills teach as "newer than 26.12.1": `msm.deploy_schema`'s
-  `verify`, `check_drift` and `check_references`, and referenced schemas. Its
-  sandbox server packages (11.8.10, 12.3.4, 13.2.1) come with it.
+  below it fetches anything. The sandbox server packages (11.8.10, 12.3.4,
+  13.2.1) now come from that release.
 - `MARIADB_RESTD_VERSION`, the lowest MariaDB REST Daemon the MCP server
   accepts when an agent sets one up without naming a version, now defaults to
   `26.12.2`, the newest published rest-daemon release. Client errors such as

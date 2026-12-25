@@ -12,9 +12,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   now defaults to `26.12.2`, the newest published `mariadb-shell` release. An
   install already at or above that version is still used as-is; only a machine
   below it fetches anything. MariaDB Shell 26.12.2 is the first release with
-  what the MSM skills teach as "newer than 26.12.1": `msm.deploy_schema`'s
-  `verify`, `check_drift` and `check_references`, and referenced schemas. Its
-  sandbox server packages (11.8.10, 12.3.4, 13.2.1) come with it.
+  everything the MSM skills teach: `msm.deploy_schema`'s `verify`,
+  `check_drift` and `check_references`, the deployment fingerprint, referenced
+  schemas and the `msm_metadata` VIEW. The sandbox server packages (11.8.10,
+  12.3.4, 13.2.1) now come from that release.
 - `MARIADB_RESTD_VERSION`, the lowest MariaDB REST Daemon the MCP server
   accepts when an agent sets one up without naming a version, now defaults to
   `26.12.2`, the newest published rest-daemon release. Client errors such as
@@ -41,8 +42,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   release's version file are unchanged since the deployment. On drift the
   agent shows the user what changed and asks how to go on, and never retries
   without the check by itself. Recommended for shared servers; the project
-  setting `checkDrift` sets the default. Needs a MariaDB Shell newer than
-  26.12.1.
+  setting `checkDrift` sets the default.
 - `mariadb-rest-service-create` has a new "What LLMs Often Miss" section: a
   column that holds the owning user's id (`user_id`, `owner_id`,
   `created_by`, ...) gets `@ROWOWNERSHIP` and the view `AUTHENTICATION
@@ -58,6 +58,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   foreign keys into them). `develop` keeps the schema changes, REST endpoints
   and SOURCE breakout files, and the MSM skills link to the new ones where a
   task needs them. Brings the plugin to 88 skills.
+- The MSM skills (`mariadb-schema-management`, `-deploy`, `-develop` and
+  `-referenced-schemas`) say that `check_references`, `check_drift`, `verify`
+  and referenced schemas need MariaDB Shell 26.12.2 or later, where they said
+  "newer than 26.12.1".
 - Version bumped to 26.12.2 to stay in lockstep with the other plugins.
 
 ## [26.12.1] - 2026-12-11
