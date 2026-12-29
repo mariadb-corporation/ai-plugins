@@ -57,6 +57,10 @@ EXTENSION_ONLY = [
     for path in [*CASES["extension_only_shell_api"], *CASES["extension_only_nested_shell_api"]]
 ]
 CASES["deny"] += EXTENSION_ONLY
+# One call per dba setting only the user makes: denied, with a denial that
+# names no tool but `mcp setup`.
+USER_ONLY = [_call(path) for path in CASES["user_only_shell_api"]]
+CASES["deny"] += USER_ONLY
 
 
 def _load_guard():
@@ -87,6 +91,14 @@ def test_guard_sends_an_extension_only_function_to_the_extension(command: str):
     result = guard._pre_tool_call(tool_name="terminal", args={"command": command})
     assert result is not None
     assert CASES["extension_only_denial"] in result["message"]
+    assert "call the MCP tool" not in result["message"]
+
+
+@pytest.mark.parametrize("command", USER_ONLY)
+def test_guard_leaves_a_user_only_setting_to_the_user(command: str):
+    result = guard._pre_tool_call(tool_name="terminal", args={"command": command})
+    assert result is not None
+    assert CASES["user_only_denial"] in result["message"]
     assert "call the MCP tool" not in result["message"]
 
 

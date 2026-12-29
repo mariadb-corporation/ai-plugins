@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management-create
-description: "Scaffold a MariaDB Schema Management (MSM) project and author the initial schema in the development folder — create the project with msm.create_project, import it from a schema on a live server (msm.import_live_schema), or migrate a MySQL Workbench model (.mwb) with its EER diagrams (msm.import_workbench_model), write the first version's tables, objects and grants into the MSM sections of <schema>_next.sql with msm.set_schema_statements and by section, add a laid-out schema diagram of all objects, and end with a link that opens the project and its diagram in the MariaDB extension. Use when starting a new versioned/maintainable MariaDB schema, creating an MSM schema project, bringing an existing schema under MSM, migrating from MySQL Workbench, or authoring the initial development script. Read mariadb-schema-management first for the section model."
+description: "Scaffold a MariaDB Schema Management (MSM) project and author the initial schema in the development folder — create the project with msm.create_project, import it with msm.import_schema from a schema on a live server or from a MySQL Workbench model (.mwb) with its EER diagrams, write the first version's tables, objects and grants into the MSM sections of <schema>_next.sql with msm.set_schema_statements and by section, add a laid-out schema diagram of all objects, and end with a link that opens the project and its diagram in the MariaDB extension. Use when starting a new versioned/maintainable MariaDB schema, creating an MSM schema project, bringing an existing schema under MSM, migrating from MySQL Workbench, or authoring the initial development script. Read mariadb-schema-management first for the section model."
 ---
 
 # MSM — Creating the Initial Schema
@@ -15,8 +15,9 @@ the **first** version of the schema in the development folder. Driven by the
 Pick the starting point by what the user has:
 
 - a MySQL Workbench model (a `.mwb` file, "migrate from MySQL Workbench") →
-  `msm.import_workbench_model` (see "From a MySQL Workbench model" below);
-- a schema on a live server → `msm.import_live_schema`;
+  `msm.import_schema(source="workbench")` (see "From a MySQL Workbench model"
+  below);
+- a schema on a live server → `msm.import_schema(source="live")`;
 - nothing yet, starting from scratch → `msm.create_project`.
 
 ```text
@@ -32,10 +33,11 @@ msm.create_project(
 This creates `<schema>.msm.project/` with `msm.project.json`, the
 `development/<schema>_next.sql` working script (initial development version
 `0.0.1`), and the empty `releases/{versions,updates,deployment}/` folders, and
-adds the project to the project list (`msm.list_projects`). Several holders go
-in `copyrights=[{holder, yearOfCreation, yearOfLastUpdate, tracksUpdates}]`
-instead of `copyright_holder`. `msm.get_project_information` returns the schema
-name, versions, paths and settings. Settings (a `CUSTOM` license,
+adds the project to the project list (`msm.get_project(detail="projects")`).
+Several holders go in
+`copyrights=[{holder, yearOfCreation, yearOfLastUpdate, tracksUpdates}]`
+instead of `copyright_holder`. `msm.get_project` returns the schema name,
+versions, paths and settings. Settings (a `CUSTOM` license,
 `maxInlineSectionSize`, ...) are changed later in the MariaDB extension, never
 by editing `msm.project.json`.
 
@@ -51,17 +53,17 @@ before any folder is created. There is no import into an existing project.
 
 Needs a `db.connect` connection.
 
-1. `msm.list_live_schema_objects(connection_id, schema)` lists the tables
-   (with their triggers), views (with `reads`: what each view reads),
-   procedures, functions, triggers, events and sequences, plus
-   `schema_version` (the version msm deployed there, or null).
-2. `msm.import_live_schema(connection_id, schema, target_path,
-   objects=None)` imports all, or only the names in `objects` (`{tables,
-   views, procedures, functions, triggers, events, sequences: [names]}`; a
-   kind left out imports none; without `triggers` the selected tables bring
-   theirs). It starts a task: follow it with `task.get`; a `task.cancel`
-   leaves no project behind. Anything that would refuse the import (target
-   path, selection, license, missing `mariadb-lsp`) refuses the call itself.
+1. `msm.import_schema(source="live", connection_id=, schema=, dry_run=True)`
+   imports nothing and lists the tables (with their triggers), views (with
+   `reads`: what each view reads), procedures, functions, triggers, events and
+   sequences, plus `schema_version` (the version msm deployed there, or null).
+2. `msm.import_schema(source="live", connection_id=, schema=, target_path=, objects=None)`
+   imports all, or only the names in `objects`
+   (`{tables, views, procedures, functions, triggers, events, sequences: [names]}`;
+   a kind left out imports none; without `triggers` the selected tables bring
+   theirs). It starts a task: follow it with `task.get`; a `task.cancel` leaves
+   no project behind. Anything that would refuse the import (target path,
+   selection, license, missing `mariadb-lsp`) refuses the call itself.
 
 DEFINER clauses, the schema's own name and `AUTO_INCREMENT=N` are removed,
 so the project deploys under any name. **Not imported:** data, users, roles,
@@ -77,7 +79,8 @@ schema msm does not manage (no `msm_schema_version` view).
 #### From a MySQL Workbench model
 
 ```text
-msm.import_workbench_model(
+msm.import_schema(
+    source="workbench",
     model_path="<path>/shop.mwb",
     target_path="<parent dir>",   # the project folder is named after the model's schema
     schema=None,                  # needed when the model has several schemas
@@ -106,7 +109,7 @@ needs no server connection. What lands where:
 The answer has `project_path`, `schema`, the counts of `tables`, `views`,
 `routines`, `triggers`, `events`, `roles` and `inserted_rows`, `diagrams`
 (their names), `scripts_not_imported`, `warnings` and `files`. The project is
-added to the project list (`msm.list_projects`).
+added to the project list (`msm.get_project(detail="projects")`).
 
 **Review `warnings` and `scripts_not_imported` with the user** before going
 on. They name what was left out and may need porting by hand:
@@ -131,7 +134,7 @@ here — sections 010/920 already save and restore the server variables.
 
 Edit `development/<schema>_next.sql` by section, using
 `msm.set_section_sql_content(file_path, section_id, sql_content)` (and
-`msm.get_section_sql_content` to read one) so the section banners stay
+`msm.get_project(detail="section")` to read one) so the section banners stay
 intact (it replaces the whole body, so the template's commented-out examples
 go with it). Put each kind of object in the section that matches how MSM
 deploys it:
@@ -183,12 +186,13 @@ deploys it:
   `DELIMITER`. It runs in full on every deployment, upgrades included, so it
   must be re-runnable; create every role before granting to it — a `GRANT` to a
   missing role fails the deployment (error 1133).
-- **Section 180 — optional REST endpoints** (see `mariadb-rest-service-create`).
-  Write them with `msm.set_schema_statements`, not by section: msm places each
-  `CREATE REST ...` and writes it as `CREATE OR REPLACE`, which updates an
-  endpoint in place and keeps its id on every deployment. To remove one, send
-  its `DROP REST ...` the same way: on upgrades msm drops it (`msm.prepare_release`
-  writes the drop into the update script's section 280). See
+- **Section 180 — optional REST endpoints** (see
+  `mariadb-rest-service-create`). Write them with `msm.set_schema_statements`,
+  not by section: msm places each `CREATE REST ...` and writes it as
+  `CREATE OR REPLACE`, which updates an endpoint in place and keeps its id on
+  every deployment. To remove one, send its `DROP REST ...` the same way: on
+  upgrades msm drops it (`msm.run_release_action(action="prepare")` writes the
+  drop into the update script's section 280). See
   `mariadb-schema-management-develop`. The server needs the REST metadata
   schema, and only MariaDB Shell (`msm.deploy_schema`) can run these
   statements.
@@ -207,7 +211,7 @@ a release. See `mariadb-schema-management-develop`.
 The version lives in section 910 (the `msm_schema_version` view). Set it with:
 
 ```text
-msm.set_development_version(version="0.1.0")
+msm.run_release_action(action="set_version", version="0.1.0")
 ```
 
 Use whatever development version you intend to release first; MSM starts a fresh project at `0.0.1`.

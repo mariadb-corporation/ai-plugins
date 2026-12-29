@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management-referenced-schemas
-description: "Work with another schema's objects in a MariaDB Schema Management (MSM) project through referenced schemas (schemaDependencies): import a stored reference from a server with msm.import_schema_reference, change it with schema-qualified statements sent to msm.set_schema_statements or with msm.edit_schema(schema=), check it against a server with msm.compare_schema(reference=), handle the schema of a linked MSM project, and add foreign keys into another schema. Use when a table needs a foreign key to another schema's table (REFERENCES sakila.film), when a call is refused for a schema the project does not refer to, when the user wants another schema's tables on a diagram, or when asked to import, refresh, change or check a referenced schema or a linked project. Read mariadb-schema-management first for the section model."
+description: "Work with another schema's objects in a MariaDB Schema Management (MSM) project through referenced schemas (schemaDependencies): import a stored reference from a server with msm.import_schema(source=reference), change it with schema-qualified statements sent to msm.set_schema_statements or with msm.edit_schema(schema=), check it against a server with msm.compare_schema(reference=), handle the schema of a linked MSM project, and add foreign keys into another schema. Use when a table needs a foreign key to another schema's table (REFERENCES sakila.film), when a call is refused for a schema the project does not refer to, when the user wants another schema's tables on a diagram, or when asked to import, refresh, change or check a referenced schema or a linked project. Read mariadb-schema-management first for the section model."
 ---
 
 # MSM — Referenced Schemas
@@ -18,7 +18,7 @@ A project manages one schema. When its tables need foreign keys to tables of
 another schema (`REFERENCES sakila.film (film_id)`), or its diagrams should
 show them, the project **refers** to that schema: `schemaDependencies` in
 `msm.project.json` lists it (read the setting with
-`msm.get_project_information`). msm reads a referenced schema's objects and
+`msm.get_project`). msm reads a referenced schema's objects and
 never creates them: its statements are in no release, update script or
 deployment. Never write another schema's `CREATE TABLE` into section 140.
 This needs MariaDB Shell 26.12.2 or later.
@@ -36,7 +36,8 @@ where a change is made:
 With a `db.connect` connection to a server that has the schema:
 
 ```text
-msm.import_schema_reference(
+msm.import_schema(
+    source="reference",
     connection_id=conn,
     schema="sakila",
     objects={"tables": ["film", "language"]},   # optional
@@ -120,11 +121,11 @@ msm.compare_schema(
 - `reference` is a name of `schemaDependencies`. `expected` is then
   `development` and `actual` `live` (the defaults; nothing else is taken),
   `schema` defaults to the reference's name, and `substitutions` is refused.
-- **A stored reference is compared on the objects it holds only**, so a
-  table the server has and the reference never stored is no difference.
-  Where it differs, a warning says to import it again
-  (`msm.import_schema_reference`, which overwrites the file: ask first when
-  the user changed it by hand).
+- **A stored reference is compared on the objects it holds only**, so a table
+  the server has and the reference never stored is no difference. Where it
+  differs, a warning says to import it again
+  (`msm.import_schema(source="reference")`, which overwrites the file: ask
+  first when the user changed it by hand).
 - **A linked project is compared with all its objects.** A difference there
   is that project's drift: don't change it from here.
 - The answer has `equal`, `diff` (per kind `added`, `dropped`, `changed`),
@@ -134,8 +135,9 @@ msm.compare_schema(
 
 ## A linked project's schema
 
-A change to a linked schema is refused, with `msm.import_schema_reference`,
-`msm.edit_schema(schema=)` and qualified statements alike:
+A change to a linked schema is refused, with
+`msm.import_schema(source="reference")`, `msm.edit_schema(schema=)` and
+qualified statements alike:
 
 ```text
 The schema `sakila` is kept in the linked project `/path/sakila.msm.project`; change it there.
@@ -174,9 +176,9 @@ objects. The refusals, and what to do:
 
 | Refusal | Do this |
 | --- | --- |
-| "... a schema the project does not refer to: add `sakila` to the project's schemaDependencies setting ..." | Import the schema with `msm.import_schema_reference` (it adds the setting), then send the change again. Without a server that has it, ask the user to add the schema in the MariaDB extension (Edit MSM Project, Referenced Schemas, Add Stored Reference), then write the tables the key needs with qualified `CREATE TABLE sakila.film ...` statements |
+| "... a schema the project does not refer to: add `sakila` to the project's schemaDependencies setting ..." | Import the schema with `msm.import_schema(source="reference")` (it adds the setting), then send the change again. Without a server that has it, ask the user to add the schema in the MariaDB extension (Edit MSM Project, Referenced Schemas, Add Stored Reference), then write the tables the key needs with qualified `CREATE TABLE sakila.film ...` statements |
 | "... cannot look up the tables of another schema ... Update mariadb-lsp, or the MariaDB Shell ..." | The `mariadb-lsp` found is too old for keys into other schemas. Tell the user to update the MariaDB Shell, which comes with it; don't work around it by hand-editing section 140 |
-| `unknown-object` (there is no table, or no column, to reference) | The referenced schema's objects lack the target. For a stored reference, import the table (`msm.import_schema_reference`, naming it and the tables the reference has) or add it with a qualified `CREATE TABLE`; for a linked project, add it in that project. One `msm.set_schema_statements` call may create the reference's table and the key into it |
+| `unknown-object` (there is no table, or no column, to reference) | The referenced schema's objects lack the target. For a stored reference, import the table (`msm.import_schema(source="reference")`, naming it and the tables the reference has) or add it with a qualified `CREATE TABLE`; for a linked project, add it in that project. One `msm.set_schema_statements` call may create the reference's table and the key into it |
 
 The key's column types have to match the target's, as for any foreign key:
 read the referenced table's columns from the snapshot's `referenced_schemas`

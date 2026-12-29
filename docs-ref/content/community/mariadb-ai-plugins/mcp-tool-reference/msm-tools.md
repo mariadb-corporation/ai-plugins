@@ -16,29 +16,24 @@ The `msm.*` tools manage database schemas with MariaDB Schema Management (MSM). 
 
 ## Overview
 
-The MCP server serves the following 18 `msm.*` tools. The server offers the last five only when it also serves the `db.*` group, because they work with a connection. `msm.compare_schema` needs one only when a side of the comparison is on a server.
+The MCP server serves the following 11 `msm.*` tools. The server offers `msm.deploy_schema` and `msm.compare_schema` only when it also serves the `db.*` group, because they work with a connection. `msm.compare_schema` needs one only when a side of the comparison is on a server. The `live` and `reference` sources of `msm.import_schema` need a connection too.
+
+Three tools do more than one thing, chosen by an argument: `msm.get_project` by `detail`, `msm.run_release_action` by `action`, and `msm.import_schema` by `source`. Each choice takes its own arguments. An argument that the choice doesn't take is refused by name.
 
 Two more tools, `msm.list_extensions` and `msm.run_extension`, run MSM extensions. The server offers them only where the user allows an extension. See [MSM Extensions](#msm-extensions).
 
 | Tool | Description |
 | --- | --- |
 | `msm.create_project` | Creates a schema project directory, `<schema>.msm.project/`. |
-| `msm.import_workbench_model` | Creates a schema project from a MySQL Workbench model, with its EER diagrams. |
-| `msm.list_projects` | Lists the schema projects of the project list. |
-| `msm.get_project_information` | Returns the project's settings and versions, and the deployment scripts that are missing or belong to no release. |
-| `msm.set_development_version` | Sets the version in section 910 of the development script. |
-| `msm.get_section_sql_content` | Reads one section of a script. |
+| `msm.import_schema` | Creates a schema project from a schema on a server or from a MySQL Workbench model, or stores another schema in a project as a reference. |
+| `msm.get_project` | Returns the project's settings and versions, the project list, or one section of a script. |
 | `msm.set_section_sql_content` | Writes one section of a script. |
 | `msm.set_schema_statements` | Adds, changes, and drops schema objects and MariaDB REST Service endpoints from plain `CREATE` and `DROP` statements. |
 | `msm.edit_schema` | Changes schema objects by structured edits, such as one column's definition or a rename. |
 | `msm.get_schema_diagrams` | Reads the diagrams: a summary, one diagram with the schema snapshot, or every row. |
 | `msm.edit_schema_diagram` | Creates, lays out, edits, sets, renames, or removes a diagram. |
-| `msm.prepare_release` | Takes a snapshot of the development script and creates the update script. |
-| `msm.generate_deployment_script` | Creates the deployment script that creates or upgrades the schema. |
+| `msm.run_release_action` | Sets the development version, prepares a release, or generates its deployment script. |
 | `msm.deploy_schema` | Deploys a schema version to a server. |
-| `msm.list_live_schema_objects` | Lists the objects of a schema on a server that `msm.import_live_schema` can import. |
-| `msm.import_live_schema` | Creates a schema project from a schema on a server, as a background task. |
-| `msm.import_schema_reference` | Stores the tables, sequences, and views of another schema on a server in a project, as a stored reference. |
 | `msm.compare_schema` | Compares two versions of a schema: a schema on a server with its deployment or the project, two versions of the project, or a referenced schema with the server. |
 
 ## msm.create_project
@@ -58,9 +53,41 @@ Creates a schema project directory, `<schema>.msm.project/`, and adds it to the 
 | `enforce_target_path` | Whether to create `target_path` if it doesn't exist. Default: `False`. |
 | `folder`, `caption`, `color` | Optional. The folder of the project list to file the project in, such as `/Shop`, and the caption and color to show it with. |
 
-## msm.import_workbench_model
+## msm.import_schema
 
-Creates a schema project from a MySQL Workbench model (`.mwb`) and adds it to the project list. It never imports into an existing project.
+Creates a schema project from a schema on a server or from a MySQL Workbench model, or stores another schema in a project as a reference. The `source` argument selects what to import:
+
+| `source` | Required arguments | Optional arguments |
+| --- | --- | --- |
+| `live` | `connection_id`, `schema`, `target_path` | `objects`, `folder`, `caption`, `color`, and the arguments of a new project |
+| `workbench` | `model_path`, `target_path` | `schema`, and the arguments of a new project |
+| `reference` | `connection_id`, `schema` | `objects`, `schema_project_path` |
+
+The arguments of a new project are `copyright_holder`, `copyrights`, `year_of_creation`, `license`, `overwrite_existing`, and `enforce_target_path`, as for `msm.create_project`.
+
+The `live` and `workbench` sources always create a new project and add it to the project list. They never import into an existing project. Both need `mariadb-lsp`; without it, the call is refused before any directory is created.
+
+### List the Objects of a Schema
+
+With `dry_run` set to `True`, the `live` and `reference` sources import nothing and list the objects of the schema instead: tables with their triggers, views with the objects that each reads, procedures, functions, triggers, events, and sequences. The result also has `schema_version`, the version that MSM deployed of the schema, or `null`. A dry run takes only `connection_id` and `schema`. The `workbench` source has no dry run.
+
+### Import from a Server
+
+The `live` source creates a schema project from a schema on a server. The development script receives the `CREATE` statements of the schema's objects, without `DEFINER` clauses, the schema's name, and `AUTO_INCREMENT` counters. Data, users, roles, grants, and MSM's own objects aren't imported. The server isn't changed.
+
+| Argument | Description |
+| --- | --- |
+| `connection_id` | A connection ID returned by `db.connect`. |
+| `schema` | The schema on the server. The project gets its name. |
+| `target_path` | Where to create the project. Must be in an allowed path. |
+| `objects` | Optional. The objects to import, as `{tables, views, procedures, functions, triggers, events, sequences: [names]}`. A kind that is left out imports none. Default: all objects. |
+| `folder`, `caption`, `color` | Optional. As for `msm.create_project`. |
+
+The import runs as a background task and returns a `task_id`. Follow it with `task.get` and stop it with `task.cancel`. A cancelled import leaves no project behind.
+
+### Import a MySQL Workbench Model
+
+The `workbench` source creates a schema project from a MySQL Workbench model (`.mwb`).
 
 * Section 140 receives the tables, the foreign keys, and the model's rows as `INSERT` statements. A foreign key that closes a cycle goes into the `140-20` breakout file as `ALTER TABLE ... ADD CONSTRAINT`.
 * Section 150 receives the views, routines, triggers, and events, made idempotent.
@@ -74,23 +101,38 @@ Creates a schema project from a MySQL Workbench model (`.mwb`) and adds it to th
 | `model_path` | The `.mwb` file. Must be in an allowed path. |
 | `target_path` | Where to create the project. Must be in an allowed path. The project gets the name of the model's schema. |
 | `schema` | Optional. The schema of the model to import. Required when the model has more than one. |
-| `copyright_holder`, `copyrights`, `year_of_creation`, `license`, `overwrite_existing`, `enforce_target_path` | Optional. As for `msm.create_project`. |
 
-The result has `project_path`, `schema`, the numbers of `tables`, `views`, `routines`, `triggers`, `events`, `roles`, and `inserted_rows`, the names of the `diagrams`, `scripts_not_imported`, `warnings`, and the `files` written. The warnings name what was left out, such as a foreign key to a table of another schema, a figure that shows no object of the schema, or an image larger than 512 KB or past 4 MB of images in one diagram. The import needs `mariadb-lsp`; without it, the call is refused before any directory is created.
+The result has `project_path`, `schema`, the numbers of `tables`, `views`, `routines`, `triggers`, `events`, `roles`, and `inserted_rows`, the names of the `diagrams`, `scripts_not_imported`, `warnings`, and the `files` written. The warnings name what was left out, such as a foreign key to a table of another schema, a figure that shows no object of the schema, or an image larger than 512 KB or past 4 MB of images in one diagram.
 
-## msm.list_projects
+### Import a Reference
 
-Lists the schema projects of the project list. The tool takes no arguments. Each entry has the project's `project_path`, its `schema_name`, whether the directory still `exists`, its `development_version` and `last_released_version`, and the `folder`, `caption`, and `color` it is listed with. The MCP server lists only the projects that agents may work on.
+The `reference` source stores the tables, sequences, and views of another schema on a server in a project, as a stored reference in `development/references/<schema>.sql`. See [Referenced Schemas](#referenced-schemas).
 
-## msm.get_project_information
-
-Returns the project's settings from `msm.project.json` and its versions. Versions are given as `"x.y.z"`.
+`DEFINER` clauses, the schema's name, and `AUTO_INCREMENT` counters are left out, and so are foreign keys to tables that the reference doesn't hold. The tool writes the whole file again, so a second call refreshes the reference and discards changes made to the file since. It adds the schema to `schemaDependencies` if it isn't there yet. The server isn't changed.
 
 | Argument | Description |
 | --- | --- |
+| `connection_id` | A connection ID returned by `db.connect`. |
+| `schema` | The schema on the server. The project's own schema and a schema that the project links to another project are refused. |
+| `objects` | Optional. The objects to store, as `{tables, sequences, views: [names]}`. A kind that is left out stores none. Default: the objects that the reference holds already, or for a new reference, every table and sequence. |
 | `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
 
-Besides the settings, the result has these fields:
+The result has the `schema`, the reference's `file`, `dependency_added`, the numbers of `tables`, `sequences`, and `views` stored, the `files` written, and any `warnings`.
+
+## msm.get_project
+
+Returns the project's settings and versions, the project list, or one section of a script. The tool is read only.
+
+| Argument | Description |
+| --- | --- |
+| `detail` | What to read: `project` (default), `projects`, or `section`. The result holds the answer under this name. |
+| `schema_project_path` | For `project`. The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+| `file_path` | For `section`, required. The script file. |
+| `section_id` | For `section`, required. The section number, such as `140`. |
+
+### Project Settings and Versions
+
+`project` returns the project's settings from `msm.project.json` and its versions. Versions are given as `"x.y.z"`. Besides the settings, the result has these fields:
 
 | Field | Description |
 | --- | --- |
@@ -98,29 +140,19 @@ Besides the settings, the result has these fields:
 | `lastReleasedVersion` | The most recent release, or `null` before the first release. |
 | `releasedVersions` | Every released version, oldest first. |
 | `deploymentScriptVersions` | The versions of all generated deployment scripts, oldest first. |
-| `missingDeploymentScripts` | The released versions without a deployment script. Generate each with `msm.generate_deployment_script`. |
+| `missingDeploymentScripts` | The released versions without a deployment script. Generate each with the `generate_script` action of `msm.run_release_action`. |
 | `unreleasedDeploymentScripts` | The deployment scripts that belong to no release. |
 | `schemaDevelopmentFilePath` | The development script. |
 
 `msm.deploy_schema` refuses to run while `missingDeploymentScripts` or `unreleasedDeploymentScripts` is not empty.
 
-## msm.set_development_version
+### Project List
 
-Sets the version in section 910 of the development script.
+`projects` lists the schema projects of the project list, and takes no other argument. Each entry has the project's `project_path`, its `schema_name`, whether the directory still `exists`, its `development_version` and `last_released_version`, and the `folder`, `caption`, and `color` it is listed with. The MCP server lists only the projects that agents may work on.
 
-| Argument | Description |
-| --- | --- |
-| `version` | The development version, as `major.minor.patch`. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+### Script Section
 
-## msm.get_section_sql_content
-
-Reads one section of a script.
-
-| Argument | Description |
-| --- | --- |
-| `file_path` | The script file. |
-| `section_id` | The section number. |
+`section` returns the SQL of one section of a script, or `null` if the file has no such section.
 
 ## msm.set_section_sql_content
 
@@ -132,7 +164,7 @@ Writes one section of a script.
 | `section_id` | The section number. |
 | `sql_content` | The new section content. It replaces the whole body of the section. |
 
-Always edit sections with `msm.get_section_sql_content` and `msm.set_section_sql_content`, so the section banners are never corrupted. To add, change, or drop a schema object or a REST endpoint, use `msm.set_schema_statements` instead. After the first release, a change made to section 140 with `msm.set_section_sql_content` gets no `ALTER TABLE` in the update script.
+Always read sections with the `section` detail of `msm.get_project` and write them with `msm.set_section_sql_content`, so the section banners are never corrupted. To add, change, or drop a schema object or a REST endpoint, use `msm.set_schema_statements` instead. After the first release, a change made to section 140 with `msm.set_section_sql_content` gets no `ALTER TABLE` in the update script.
 
 ## msm.set_schema_statements
 
@@ -156,7 +188,7 @@ The tool works as follows:
 * A sequence that the project has is refused.
 * A `DROP` of a schema object removes its statements. `DROP TABLE t, u` drops both tables. Once the project has a release, the `DROP` is kept for the next update script. The tool refuses to drop an object that another object needs, such as a table that a foreign key references, a sequence that a table uses, or a trigger that another trigger follows or precedes. With `IF EXISTS`, an object that the project doesn't have is skipped.
 * A `CREATE REST SERVICE`, `SCHEMA`, `VIEW`, `PROCEDURE`, or `FUNCTION` is written into section 180 as `CREATE OR REPLACE`, and `IF NOT EXISTS` is refused. A schema names its service with `ON SERVICE /svc`, and an object its service and schema with `ON SERVICE /svc SCHEMA /p`. A statement that relies on `USE REST` is refused. An item that section 180 already creates is replaced where it stands, and a new item goes after the statements of its service or schema.
-* A `DROP REST SERVICE`, `SCHEMA`, `VIEW`, `PROCEDURE`, or `FUNCTION` names its place in the same way, such as `DROP REST VIEW /o FROM SERVICE /svc SCHEMA /p`. It removes the item from section 180 with everything on it. The tool writes no `DROP`: the next `msm.prepare_release` writes the removal into the update script's section 280.
+* A `DROP REST SERVICE`, `SCHEMA`, `VIEW`, `PROCEDURE`, or `FUNCTION` names its place in the same way, such as `DROP REST VIEW /o FROM SERVICE /svc SCHEMA /p`. It removes the item from section 180 with everything on it. The tool writes no `DROP`: the next `prepare` action of `msm.run_release_action` writes the removal into the update script's section 280.
 * A `CREATE` or `DROP` of a table, sequence, or view qualified with the schema of a stored reference, such as `CREATE TABLE sakila.film ...`, is written into that reference's file, and nothing is kept for an update script. A schema that the project links to another project is refused, as is one that the project doesn't refer to.
 * A foreign key into a schema that the project refers to, such as `REFERENCES sakila.film (film_id)`, is checked against that schema's tables and columns. A foreign key into a schema that the project doesn't refer to is refused.
 * All statements are one edit: either everything is written, or nothing is. A refusal names the statement, such as `Statement 2`. Without `base_hash`, the tool first makes the schema snapshot again if the script was edited by hand.
@@ -260,37 +292,34 @@ To make a diagram for printing on several pages, pass this `setup` to `create`, 
  "pages": {"horizontal": 2, "vertical": 1}}
 ```
 
-A MySQL Workbench import (`msm.import_workbench_model`) writes `showIndexes` set to `true` and the model's page settings. A paper size that msm doesn't know gives a warning, and those diagrams get A4 portrait pages.
+A MySQL Workbench import (the `workbench` source of `msm.import_schema`) writes `showIndexes` set to `true` and the model's page settings. A paper size that msm doesn't know gives a warning, and those diagrams get A4 portrait pages.
 
-## msm.prepare_release
+## msm.run_release_action
 
-Takes a snapshot of the development script and, from the second release on, creates the update script from the previous release. The update script receives the migration statements that `msm.set_schema_statements` kept, and section 280 receives the removal of every REST service, schema, object, and auth app link that the previous release's section 180 created and this release's doesn't. The release fails if the schema snapshot can't be made from the development script.
-
-| Argument | Description |
-| --- | --- |
-| `version` | The version to release. |
-| `next_version` | The next development version. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
-| `allow_to_stay_on_same_version` | Whether to allow the development to stay on the same version. Default: `False`. |
-| `overwrite_existing` | Whether to replace existing files. Default: `False`. |
-
-## msm.generate_deployment_script
-
-Creates the deployment script that creates or upgrades the schema.
+Sets the development version, prepares a release, or generates its deployment script.
 
 | Argument | Description |
 | --- | --- |
-| `version` | The version to generate. |
+| `action` | `set_version`, `prepare`, or `generate_script`. |
+| `version` | The version that the action is about, as `major.minor.patch`: the new development version, or the version to release or to generate the script for. |
 | `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
-| `overwrite_existing` | Whether to replace an existing script. Default: `False`. |
+| `next_version` | For `prepare`, required. The next development version. |
+| `allow_to_stay_on_same_version` | For `prepare`. Whether to allow the development to stay on the same version. Default: `False`. |
+| `overwrite_existing` | For `prepare` and `generate_script`. Whether to replace existing files. Default: `False`. |
+
+* `set_version` sets the version in section 910 of the development script.
+* `prepare` takes a snapshot of the development script and, from the second release on, creates the update script from the previous release. The update script receives the migration statements that `msm.set_schema_statements` kept, and section 280 receives the removal of every REST service, schema, object, and auth app link that the previous release's section 180 created and this release's doesn't. The release fails if the schema snapshot can't be made from the development script.
+* `generate_script` creates the deployment script that creates or upgrades the schema.
+
+Each action returns the `version` and the `files` that it wrote.
 
 {% hint style="danger" %}
-Run `msm.prepare_release`, then complete the update script, and only then run `msm.generate_deployment_script`. The update script holds only the changes made with `msm.set_schema_statements`. Changes made by hand, data backfills, removed procedures and functions (section 260), and revoked privileges (section 270) must be added to it. A script generated before the update script is complete creates the schema correctly on an empty server but doesn't upgrade an existing installation correctly.
+Run the `prepare` action, then complete the update script, and only then run the `generate_script` action. The update script holds only the changes made with `msm.set_schema_statements`. Changes made by hand, data backfills, removed procedures and functions (section 260), and revoked privileges (section 270) must be added to it. A script generated before the update script is complete creates the schema correctly on an empty server but doesn't upgrade an existing installation correctly.
 {% endhint %}
 
 ## msm.deploy_schema
 
-Deploys a schema version to a server. If the schema exists, it is upgraded to the version. The tool refuses to run while a released version has no deployment script or a deployment script belongs to no release, and the refusal names the versions. Check both lists with `msm.get_project_information` first.
+Deploys a schema version to a server. If the schema exists, it is upgraded to the version. The tool refuses to run while a released version has no deployment script or a deployment script belongs to no release, and the refusal names the versions. Check both lists with `msm.get_project` first.
 
 | Argument | Description |
 | --- | --- |
@@ -312,34 +341,11 @@ The deployment scripts run with foreign key checks off, so without `check_refere
 
 A deployment with a clean drift check returns `driftCheck` with `status` `clean`, the `version`, `against`, which is `deployed` or `release`, and `method`, which is `fingerprint` when the deployment fingerprint matched and no comparison ran, or `comparison`. `uncertain`, when present, counts the texts that the server keeps in its own form, such as view `SELECT` statements and `CHECK` and generated-column expressions, where MSM can't tell a rewrite from a change. Use `check_drift` for upgrades of shared servers, such as staging and production. An agent can't change the `checkDrift` setting. In the MariaDB VS Code extension, it is **Check for Drift Before an Upgrade** on the Project tab of Edit MSM Project.
 
-## msm.list_live_schema_objects
-
-Lists the objects of a schema on a server that `msm.import_live_schema` can import: tables with their triggers, views with the objects that each reads, procedures, functions, triggers, events, and sequences. The result also has `schema_version`, the version that MSM deployed of the schema, or `null`.
-
-| Argument | Description |
-| --- | --- |
-| `connection_id` | A connection ID returned by `db.connect`. |
-| `schema` | The schema on the server. |
-
-## msm.import_live_schema
-
-Creates a schema project from a schema on a server. The development script receives the `CREATE` statements of the schema's objects, without `DEFINER` clauses, the schema's name, and `AUTO_INCREMENT` counters. Data, users, roles, grants, and MSM's own objects aren't imported. The server isn't changed.
-
-| Argument | Description |
-| --- | --- |
-| `connection_id` | A connection ID returned by `db.connect`. |
-| `schema` | The schema on the server. The project gets its name. |
-| `target_path` | Where to create the project. Must be in an allowed path. |
-| `objects` | Optional. The objects to import, as `{tables, views, procedures, functions, triggers, events, sequences: [names]}`. A kind that is left out imports none. Default: all objects. |
-| `copyright_holder`, `copyrights`, `year_of_creation`, `license`, `overwrite_existing`, `enforce_target_path`, `folder`, `caption`, `color` | Optional. As for `msm.create_project`. |
-
-The import runs as a background task and returns a `task_id`. Follow it with `task.get` and stop it with `task.cancel`. A cancelled import leaves no project behind.
-
 ## Referenced Schemas
 
 A project manages one schema, but its foreign keys and views can reference the tables of other schemas, such as `REFERENCES sakila.film (film_id)`. The `schemaDependencies` setting in `msm.project.json` lists these schemas. MSM reads their objects to check such foreign keys and to show them on diagrams. It never creates them: no release, update script, or deployment script holds them. An entry of `schemaDependencies` has one of two forms:
 
-* A name, such as `"sakila"`, is a stored reference. The project keeps the `CREATE` statements of the schema's tables, sequences, and views in `development/references/<schema>.sql`. `msm.import_schema_reference` writes the file from a server, and `msm.set_schema_statements` and `msm.edit_schema` change it.
+* A name, such as `"sakila"`, is a stored reference. The project keeps the `CREATE` statements of the schema's tables, sequences, and views in `development/references/<schema>.sql`. The `reference` source of `msm.import_schema` writes the file from a server, and `msm.set_schema_statements` and `msm.edit_schema` change it.
 * `{"schema": "sakila", "project": "../sakila.msm.project"}` is a linked project. MSM reads the schema's objects from the development state of that MSM project, and never writes into it from the linking project. A change to its objects is made in the linked project.
 
 The tools refuse a change to a linked schema with this message:
@@ -353,19 +359,6 @@ An agent can't link a project or change the `checkReferences` setting, because `
 {% hint style="info" %}
 Referenced schemas require MariaDB Shell 26.12.2 or later.
 {% endhint %}
-
-## msm.import_schema_reference
-
-Stores the tables, sequences, and views of another schema on a server in a project, as a stored reference in `development/references/<schema>.sql`. `DEFINER` clauses, the schema's name, and `AUTO_INCREMENT` counters are left out, and so are foreign keys to tables that the reference doesn't hold. The tool writes the whole file again, so a second call refreshes the reference and discards changes made to the file since. It adds the schema to `schemaDependencies` if it isn't there yet. The server isn't changed.
-
-| Argument | Description |
-| --- | --- |
-| `connection_id` | A connection ID returned by `db.connect`. |
-| `schema` | The schema on the server. The project's own schema and a schema that the project links to another project are refused. |
-| `objects` | Optional. The objects to store, as `{tables, sequences, views: [names]}`. A kind that is left out stores none. Default: the objects that the reference holds already, or for a new reference, every table and sequence. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
-
-The result has the `schema`, the reference's `file`, `dependency_added`, the numbers of `tables`, `sequences`, and `views` stored, the `files` written, and any `warnings`.
 
 ## msm.compare_schema
 
@@ -384,7 +377,7 @@ Compares two versions of a schema and writes nothing, on the server or in the pr
 
 Tables are compared by their columns, indexes, foreign keys, checks, and options; procedures, functions, triggers, and events also by their bodies; sequences by their settings; and views by `ALGORITHM`, `SQL SECURITY`, and `CHECK OPTION`. Differences only in how the server writes a definition, such as its type names or the names it gives unnamed keys, aren't reported. MSM's own `msm_` objects are left out.
 
-With `reference`, a stored reference is compared on the objects that it holds only, and where it differs, a warning names `msm.import_schema_reference`. A linked project is compared on all its objects.
+With `reference`, a stored reference is compared on the objects that it holds only, and where it differs, a warning says to import it again with the `reference` source of `msm.import_schema`. A linked project is compared on all its objects.
 
 The result has the `schema`, the sides compared as `expected` and `actual`, `version` (the version that MSM deployed on the server, or `null`), `snapshot_current`, `source_hash` (of the development side compared), `equal`, `diff`, `uncertain`, and `warnings`, and with `reference`, `reference` with its `name`, `origin`, and `project`. `diff` has `added`, `dropped`, and `changed` for each kind of object. `uncertain` lists texts, such as a view's `SELECT`, that are written differently and may mean the same: read their `expected` and `actual` to judge them.
 
@@ -437,7 +430,7 @@ The result has the `extension`, a `message`, the `files` written (including any 
 | 150 | 260 | Idempotent statements: views, procedures, functions, triggers, and events. Section 260 holds only the `DROP PROCEDURE IF EXISTS` and `DROP FUNCTION IF EXISTS` of the routines that the new version no longer has. |
 | 160 | — | The schema snapshot and diagrams. Written by MSM; never edit this section. |
 | 170 | 270 | Authorization. Section 170: `CREATE ROLE IF NOT EXISTS` and `GRANT`. Section 270: only `REVOKE` and `DROP ROLE`. |
-| 180 | 280 | Optional MariaDB REST Service endpoints, with `CREATE OR REPLACE REST` statements. Section 280 removes the endpoints that the new version no longer has, and `msm.prepare_release` fills it. |
+| 180 | 280 | Optional MariaDB REST Service endpoints, with `CREATE OR REPLACE REST` statements. Section 280 removes the endpoints that the new version no longer has, and the `prepare` action of `msm.run_release_action` fills it. |
 | 190 | 290 | Removal of the `msm_` helpers. |
 
 Sections 140, 240, 170, and 270 become the body of a stored procedure in the generated script. Write them as plain statements terminated by `;`, without `DELIMITER` or `USE`, and use dynamic SQL for conditional DDL. Sections 130, 150, 160, 180, 230, 260, 280, 190, and 290 are emitted at the top level and use `DELIMITER %%` for routine bodies.

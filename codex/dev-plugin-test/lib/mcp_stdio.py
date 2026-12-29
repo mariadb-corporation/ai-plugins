@@ -23,7 +23,7 @@ mariadb-shell MCP server uses when launched as
 (i.e. exactly what ``scripts/mariadb-mcp-launcher.sh`` execs). Used by the db
 tier to deploy and tear down the throwaway sandbox instance it runs against (see
 ``lib/sandbox.py``) and, where there is an e2e tier, to tear its sandbox down
-through a real ``sandbox.delete`` call and to discover a tool's exact
+through a real ``sandbox.run_action`` call and to discover a tool's exact
 name/argument schema at runtime (the server is the authority — we don't hardcode
 a guess).
 

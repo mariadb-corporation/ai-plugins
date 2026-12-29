@@ -66,7 +66,7 @@ rem   MARIADB_RESTD_TAG         Passed on to the MCP server: the mariadb-restd
 rem                             release it installs (default
 rem                             v%MARIADB_RESTD_VERSION%).
 rem   MARIADB_RESTD_VERSION     Passed on to the MCP server: the lowest
-rem                             mariadb-restd its restd.configure_restd accepts
+rem                             mariadb-restd its restd.run_action accepts
 rem                             when the agent names none (default below).
 rem ============================================================================
 

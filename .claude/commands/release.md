@@ -112,7 +112,7 @@ Sort the `tagName`s as versions (strip the `v`; `sort -V`), not by date.
   - Otherwise continue, and report the publish date of `v<floor>`.
 
 **The restd floor** is `MARIADB_RESTD_VERSION`, which every plugin passes on to
-the MCP server: the lowest mariadb-restd its `restd.configure_restd` accepts
+the MCP server: the lowest mariadb-restd its `restd.run_action` accepts
 when an agent names no version (an older one is passed over and the newest
 release installed). It has no argument: it follows the newest rest-daemon
 release, as the shell floor follows the newest shell release. Read the current

@@ -4,6 +4,27 @@ All notable changes to the MariaDB Claude Code plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Needs the MariaDB Shell release after 26.12.2**, whose MCP server merges its
+  tools into fewer ones, without keeping the old names:
+  `sandbox.run_action` and `sandbox.get_info`, `util.dump` and `util.copy`,
+  `msm.get_project`, `msm.run_release_action` and `msm.import_schema`,
+  `restd.get_status` and `restd.run_action`, `dba.get_vendor_info` and
+  `dba.change_vendor_object`. The functions of MariaDB Shell itself keep their
+  names.
+- The MSM skills, and `mariadb-rest-service-show`, teach the merged `msm.*` tools.
+- The CLI guard names the new tools, and also denies the calls of `dba`'s
+  topology, deployment and package functions, such as
+  `mariadb-shell -- dba run action`, naming the matching tool. The settings only
+  the user makes (`-- dba set api-key`, `set s3-target`, `delete s3-target`,
+  `set package-repository`) are denied too, and the agent is told to ask the
+  user to run `mariadb-shell -- mcp setup`. The `rest` functions no tool of an
+  agent's covers any more (`rest version`, `rest get ...`,
+  `rest dump audit-log`) are let through.
+
 ## [26.12.2] - 2026-12-25
 
 ### Changed

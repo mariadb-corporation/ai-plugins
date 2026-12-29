@@ -18,10 +18,9 @@ secret store, so the agent never sees a password at all.
 To give the agent a server, configure it in the MCP server yourself, either
 interactively with `mariadb-shell -- mcp setup` or with its
 [command-line options](https://mariadb.com/docs/tools/community/mariadb-shell/mcp-server/automated-setup).
-For a local test server, the agent deploys a sandbox with a random root password
-it generates; the password is stored with the sandbox's connection.
+For a local test server, the agent deploys a sandbox with a random root password; the password is stored with the sandbox's connection.
 An agent can also create a free MariaDB Cloud serverless service with
-`dba.create_vendor_object` and use the connection stored for it; it creates a
+`dba.change_vendor_object` and use the connection stored for it; it creates a
 billed one only after you run
 `mariadb-shell -- mcp setup --allowDbaBilledObjects=true`.
 
@@ -33,10 +32,11 @@ It looks at only five clients, and each only where an MCP tool does the job:
 | --- | --- | --- |
 | `mariadb`, `mysql` | it runs SQL | `db.execute_sql`, `db.execute_sql_script` |
 | `mariadb-shell`, `mysqlsh` | it runs SQL (SQL mode) | `db.execute_sql`, `db.execute_sql_script` |
-| `mariadb-shell`, `mysqlsh` | it calls `-- <object> <method>` that a tool wraps, such as `-- util dump-schemas` | the matching tool, here `util.dump_schemas` |
-| `mariadb-shell`, `mysqlsh` | it calls a dba function that a tool wraps, such as `-- dba create vendor object` or `-- dba list vendors` | the matching tool, here `dba.create_vendor_object` or `dba.list_vendors` |
+| `mariadb-shell`, `mysqlsh` | it calls `-- <object> <method>` that a tool wraps, such as `-- util dump-schemas` | the matching tool, here `util.dump` |
+| `mariadb-shell`, `mysqlsh` | it calls a dba function that a tool wraps, such as `-- dba create vendor object` or `-- dba list vendors` | the matching tool, here `dba.change_vendor_object` or `dba.get_vendor_info` |
 | `mariadb-shell`, `mysqlsh` | it calls an msm or dba function whose tool only the MariaDB VS Code extension gets, such as `-- msm rename-schema` or `-- dba update vendor object` | none: the model is told to ask the user to do it in the extension |
-| `mariadb-dump` | its output is piped into another client | `util.copy_instance`, `util.copy_schemas`, `util.copy_tables` |
+| `mariadb-shell`, `mysqlsh` | it stores or deletes a dba setting that is the user's to make, such as `-- dba set api-key` | none: the model is told to ask the user to run `mariadb-shell -- mcp setup` |
+| `mariadb-dump` | its output is piped into another client | `util.copy` |
 
 - A blocked `terminal` call gets an explanation naming the tool to use instead.
   A client is caught behind a path, `env`, a pipe, `&&`, `sh -c "..."` or

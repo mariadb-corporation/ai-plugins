@@ -92,8 +92,9 @@ what is NOT in it.
   origin/release/candidate` in mariadb-shell-plugins. A new MCP tool group
   must reach the DevHub `tool_count`, README, both architecture pages and both
   tool references.
-- **Multi-tenant mode serves only `db.*` from shell 26.10.2 on** (plugins
-  `f1b3b6e2`); 26.10.0/26.10.1 also served `msm.*`. Both tool references say so.
+- **Multi-tenant mode serves `db.*` and `msm.*`** (plugins `7c128ca9`, in shell
+  26.12.2), msm only in each user's allowed directories; plugins `f1b3b6e2` had
+  taken msm out before. Both tool references say so.
 - The build fails on broken links / missing content-ref targets. The
   connection-error table was captured on a sandbox via `shell.open_session()`.
 

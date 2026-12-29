@@ -73,7 +73,7 @@
 #                             installs (default v$MARIADB_RESTD_VERSION), with
 #                             mariadb-restd-<tag>.SHA256SUMS from next to this script.
 #   MARIADB_RESTD_VERSION     Passed on to the MCP server: the lowest mariadb-restd
-#                             its restd.configure_restd accepts when the agent names
+#                             its restd.run_action accepts when the agent names
 #                             none (default below). An older one is passed over and
 #                             the newest release installed.
 

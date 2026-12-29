@@ -9,7 +9,7 @@ description: >-
 level: intermediate
 duration: "40 min"
 area: rest
-tools: ["db.connect", "db.execute_sql", "db.execute_sql_script", "sandbox.deploy"]
+tools: ["db.connect", "db.execute_sql", "db.execute_sql_script", "sandbox.run_action"]
 skills: ["mariadb-rest-service-create", "mariadb-rest-service-update-endpoints", "mariadb-rest-service-authorization", "mariadb-rest-service-show"]
 path_label: "Build an API, Step 1"
 prerequisites:

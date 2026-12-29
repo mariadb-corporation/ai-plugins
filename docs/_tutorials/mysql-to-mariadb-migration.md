@@ -10,7 +10,7 @@ description: >-
 level: advanced
 duration: "60 min"
 area: migration
-tools: ["migrator.set_config", "migrator.plan", "migrator.run", "migrator.resume", "sandbox.deploy"]
+tools: ["migrator.set_config", "migrator.plan", "migrator.run", "migrator.resume", "sandbox.run_action"]
 skills: ["mariadb-migrator", "mariadb-migrator-modes", "mariadb-migrator-configure", "mariadb-migrator-run", "mariadb-migrator-verify", "mysql-to-mariadb"]
 path_label: "Build an API, Step 2"
 prerequisites:
@@ -63,8 +63,8 @@ If you lose track of which port got which server, ask. The agent checks the
 servers rather than assuming, with a call like this:
 
 ```text
-sandbox.vendor(port=3307)   → "MySQL"
-sandbox.vendor(port=3308)   → "MariaDB"
+sandbox.get_info(detail="instance", port=3307)   → vendor "MySQL"
+sandbox.get_info(detail="instance", port=3308)   → vendor "MariaDB"
 ```
 
 Both sandboxes are registered as MCP connections when they are deployed, which

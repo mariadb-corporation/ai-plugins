@@ -8,7 +8,7 @@ Tests for the MariaDB Claude Code plugin (`../dev-plugin`), focused on the granu
 | 1. Static / structural | `static` | nothing | frontmatter, manifest↔disk consistency, cross-references, SQL fences, statement-skill contract |
 | 2. SQL execution | `db` | `mariadb-shell` + a server binary | the skills' recommended DDL runs on a real server and has the documented effect (curated golden fixtures) — against a sandbox instance the suite deploys itself |
 | 3. Behavioral evals | `eval` | `ANTHROPIC_API_KEY` | Claude, given the skill, produces the MariaDB-preferred form (opt-in; deselected by default) |
-| 4. End-to-end | `e2e` | authenticated `claude` CLI + `mariadb-shell` + PyMySQL | the real Claude Code CLI, with the plugin + MCP server loaded, builds a schema script (with the skill's Start Block), spins up a sandbox, runs the script through the MCP server, and the sandbox is torn down via a `sandbox.delete` MCP call (opt-in; deselected by default) |
+| 4. End-to-end | `e2e` | authenticated `claude` CLI + `mariadb-shell` + PyMySQL | the real Claude Code CLI, with the plugin + MCP server loaded, builds a schema script (with the skill's Start Block), spins up a sandbox, runs the script through the MCP server, and the sandbox is torn down via a `sandbox.run_action` MCP call (opt-in; deselected by default) |
 
 ## Setup
 
@@ -59,7 +59,7 @@ dir (the plugin's `skills/` symlinked into `.claude/skills/` and its `.mcp.json`
 passed via `--mcp-config --strict-mcp-config`), on a free ephemeral port chosen at
 runtime, then verifies the `notes-app.sql` Start Block, that the sandbox is
 reachable on that port, and the `notes-app` schema, before dropping the sandbox
-with a real `sandbox.delete` MCP call. It self-skips when any prerequisite is
+with a real `sandbox.run_action` MCP call. It self-skips when any prerequisite is
 missing. The sandbox root password is pinned (told to Claude in the prompt) so
 the test can connect to verify and stop it for teardown. Sandbox connection knobs:
 `E2E_SANDBOX_HOST`, `E2E_SANDBOX_PORT` (pin the port instead of picking a free

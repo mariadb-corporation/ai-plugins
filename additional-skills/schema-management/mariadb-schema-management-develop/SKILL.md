@@ -5,7 +5,7 @@ description: "Develop the next version of a MariaDB Schema Management (MSM) sche
 
 # MSM — Developing the Next Version
 
-After a release, `prepare_release` has already bumped the development version and
+Preparing a release has already bumped the development version; after it
 you continue editing `development/<schema>_next.sql` toward the next release.
 This skill covers changing the schema and its REST endpoints with
 `msm.set_schema_statements`, editing the other
@@ -18,20 +18,20 @@ schemas' tables and foreign keys into them. Assume MariaDB 11.8.
 ## Requests from the MariaDB extension
 
 A request may begin with a line the MariaDB VS Code extension adds, such as
-`[MSM diagram "Orders" of /path/shop.msm.project; selected: orders,
-customers]`: the project folder (pass it as `schema_project_path`), the
-diagram, and the selected figures, which are what "this" or "these" mean.
-Without it, find the project with `msm.list_projects`. A change to the schema
-asked this way ("make `customers.email` `VARCHAR(320)`") is made as this skill
-shows; a change to the diagram itself ("move orders to the left", "put these
-on a layer"), and the line in full, are in `mariadb-schema-management-diagrams`.
+`[MSM diagram "Orders" of /path/shop.msm.project; selected: orders, customers]`:
+the project folder (pass it as `schema_project_path`), the diagram, and the
+selected figures, which are what "this" or "these" mean. Without it, find the
+project with `msm.get_project(detail="projects")`. A change to the schema asked
+this way ("make `customers.email` `VARCHAR(320)`") is made as this skill shows;
+a change to the diagram itself ("move orders to the left", "put these on a
+layer"), and the line in full, are in `mariadb-schema-management-diagrams`.
 
 ## Iterating on `_next.sql`
 
 Change schema objects and REST endpoints with `msm.set_schema_statements`,
 which places the statements itself: send a `CREATE` to add, replace or change
 a table, sequence, view, routine, trigger, event or REST item, and a `DROP` to
-remove one. Edit the rest by section, with `msm.get_section_sql_content` /
+remove one. Edit the rest by section, with `msm.get_project(detail="section")` /
 `msm.set_section_sql_content`:
 
 - **Tables and sequences** → `msm.set_schema_statements` (it writes section
@@ -63,7 +63,7 @@ update script, and the rest is written when you prepare the release (see
 `mariadb-schema-management-release`).
 
 Keep the development version in section 910 current with
-`msm.set_development_version` as the target version firms up.
+`msm.run_release_action(action="set_version")` as the target version firms up.
 
 ## Changing the schema: `msm.set_schema_statements`
 
@@ -108,9 +108,10 @@ msm.set_schema_statements(
   the next update script. This is the way to change a table: a hand edit of
   section 140 after a release changes the script but keeps no `ALTER`, so
   upgraded servers would never get the change.
-  - **Send the complete definition**, every column, key, check and option, as
-    a `CREATE TABLE`: what it leaves out is dropped. Read the table first with
-    `msm.get_section_sql_content(file_path, "140")` (or its breakout file).
+  - **Send the complete definition**, every column, key, check and option, as a
+    `CREATE TABLE`: what it leaves out is dropped. Read the table first with
+    `msm.get_project(detail="section", file_path=, section_id="140")` (or its
+    breakout file).
   - **Table options** (`ENGINE`, `DEFAULT CHARSET`, `COLLATE`, `COMMENT`, ...)
     must be given as the project has them: an option left out is removed.
     `AUTO_INCREMENT=n` is the exception; it is kept.
@@ -164,7 +165,7 @@ the pending update script `development/<schema>_update_next.sql`, each under a
 `-- msm.editSchema: ...` comment: table changes and the `DROP`s of tables,
 sequences, views, triggers and events for section 240, routine `DROP`s for
 260. A new or replaced view, routine, trigger or event needs none, since 150
-creates it. The next `prepare_release` moves them into the new update script
+creates it. Preparing the next release moves them into the new update script
 (see `mariadb-schema-management-release`).
 
 They take the schema along, not its data: a `NOT NULL` column added to a table
@@ -297,11 +298,11 @@ the project out. For the REST DDL itself (the
    )
    ```
 
-   (`DROP REST SERVICE /shop` drops a whole service.) The item's statements
-   and everything on it go from section 180, so dropping the outermost item
-   is enough.
-   No `DROP` is written into the project: the next `msm.prepare_release`
-   writes it into the update script's section 280.
+   (`DROP REST SERVICE /shop` drops a whole service.) The item's statements and
+   everything on it go from section 180, so dropping the outermost item is
+   enough. No `DROP` is written into the project: the next
+   `msm.run_release_action(action="prepare")` writes it into the update
+   script's section 280.
 5. **Show the endpoints on the diagram** (unless the user doesn't want a
    diagram): read the diagram with `msm.get_schema_diagrams(diagram=)`, add
    one `RestObjectFigure` per REST object (`restService`, `restSchema`,
@@ -338,13 +339,13 @@ auth app links. Keep the rest on the server, not in the project:
 The MCP server serves some msm tools to the MariaDB VS Code extension only, so
 an agent doesn't have them: the project settings (`msm.project.json`), renaming
 the schema, splitting sections, object templates, online `ALTER TABLE`, and
-diagram pictures. When the user asks to change a project
-setting or rename the schema, say that it is done in the MariaDB extension and
-give the review link (see "Handing the project back" in
-`mariadb-schema-management`). The exception is a stored reference in
-`schemaDependencies`, which `msm.import_schema_reference` adds (see
-`mariadb-schema-management-referenced-schemas`); linking another project there is done in the
-extension (Edit MSM Project, Referenced Schemas).
+diagram pictures. When the user asks to change a project setting or rename the
+schema, say that it is done in the MariaDB extension and give the review link
+(see "Handing the project back" in `mariadb-schema-management`). The exception
+is a stored reference in `schemaDependencies`, which
+`msm.import_schema(source="reference")` adds (see
+`mariadb-schema-management-referenced-schemas`); linking another project there
+is done in the extension (Edit MSM Project, Referenced Schemas).
 
 Renaming the schema of a project that other projects link to also changes
 those projects, in development only. Each link gets the new name and folder,
@@ -377,8 +378,8 @@ project alone (see "Handing the project back" in `mariadb-schema-management`).
 
 When a section grows large, move its body into one or more files under
 `development/sections/` and reference them from `_next.sql` with a `SOURCE`
-statement. MSM inlines this content when it snapshots the version during
-`prepare_release`, so SOURCE is purely a **development-time** organizing tool —
+statement. MSM inlines this content when it snapshots the version for
+a release, so SOURCE is purely a **development-time** organizing tool —
 released version and deployment scripts are always fully inlined.
 
 ### Syntax
@@ -400,7 +401,7 @@ SOURCE '<relative-or-absolute-path>'[<start>:<end>]; -- optional comment
   (its `msm_plugin` with mariadb-shell-plugins PR #60). With 26.10.2 or older,
   always give a slice of character offsets: there a `SOURCE` line without a
   slice is copied into the release verbatim and fails the deployment, and `[:]`
-  makes `prepare_release` fail.
+  makes preparing the release fail.
 - Relative paths resolve against the **development/** folder (where `_next.sql`
   lives), so use `'./sections/...'`.
 - The leading indentation of the `SOURCE` line is applied to every inlined line.
@@ -474,7 +475,7 @@ exist yet fails:
   hence `150-10_procedures_functions` before `150-20_views`.
 - Keep the `SOURCE` lines inside the correct MSM section of `_next.sql`; edit that
   section body via `msm.set_section_sql_content` so the banners stay intact.
-- After editing breakout files, a `prepare_release` will inline them; verify the
+- After editing breakout files, preparing a release will inline them; verify the
   generated version snapshot looks complete.
 
 ## Next

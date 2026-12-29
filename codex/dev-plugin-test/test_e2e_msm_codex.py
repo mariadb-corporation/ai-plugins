@@ -17,8 +17,8 @@
 (opt-in: `pytest -m e2e`).
 
 The Codex counterpart of `claude/dev-plugin-tests/test_e2e_msm_claude.py`. Unlike
-the REST e2e module there is **no database and no sandbox**: `msm.prepare_release`
-and `msm.generate_deployment_script` are pure on-disk operations, so every check
+the REST e2e module there is **no database and no sandbox**: the actions `prepare`
+and `generate_script` of `msm.run_release_action` are pure on-disk operations, so every check
 below is a file. Codex is driven through two releases (v1.0.0 → develop →
 v1.1.0), and the assertions are about the *shape* of what MSM produced:
 
@@ -222,7 +222,7 @@ def test_step2_v1_0_0_uses_right_sections(workflow):
 
 
 def test_step3_v1_0_0_deployment_generated(workflow):
-    """msm.generate_deployment_script produced the 1.0.0 deployment script."""
+    """The action generate_script produced the 1.0.0 deployment script."""
     run = workflow["run"]
     proj = workflow["msm_project"]
     assert proj is not None, f"no MSM project.{run.diagnostics}"
@@ -243,7 +243,7 @@ def test_step4_update_script_filled(workflow):
         cands = sorted(updates.glob(f"{SCHEMA}_*_to_1.1.0.sql"))
         assert cands, (
             f"no 1.0.0->1.1.0 update script under releases/updates — "
-            f"prepare_release(1.1.0) did not run.{run.diagnostics}"
+            f"The action prepare (1.1.0) did not run.{run.diagnostics}"
         )
         upd = cands[0]
 

@@ -9,7 +9,7 @@ description: >-
 level: beginner
 duration: "20 min"
 area: sandbox
-tools: ["sandbox.list_available_versions", "sandbox.deploy", "sandbox.start", "sandbox.stop", "sandbox.kill", "sandbox.delete", "sandbox.version"]
+tools: ["sandbox.get_info", "sandbox.run_action"]
 skills: ["mariadb-features"]
 path_label: "Operate and Optimize, Step 1"
 prerequisites:
@@ -66,8 +66,8 @@ One call covers both halves of that question — the agent just varies what it
 asks for:
 
 ```text
-sandbox.list_available_versions()               → the newest patch of each series
-sandbox.list_available_versions(series="11.8")  → every 11.8 patch release
+sandbox.get_info(detail="available_versions")                 → the newest patch of each series
+sandbox.get_info(detail="available_versions", series="11.8")  → every 11.8 patch release
 ```
 
 Only versions with a package built for **your** platform are listed, and
@@ -83,8 +83,8 @@ release arrives with a plugin update, not on its own.
 
 ## What you can ask for when you deploy one
 
-A port is the whole of the required request — the agent picks a root password
-and registers it with the connection, so you never have to invent or remember
+A port is the whole of the required request — the MCP server picks a root
+password and registers it with the connection, so you never have to invent or remember
 one. Everything else is worth knowing only because it is occasionally exactly
 what you need:
 
@@ -105,7 +105,7 @@ what you need:
 **Do not ask for a blank password.** It is the one value that is accepted and
 then breaks everything: the connection gets registered, nothing can open it, and
 the failure reads like a permissions problem rather than a password problem.
-Either say nothing and let the agent choose one, or give it a real one.
+Either say nothing and let the server choose one, or give it a real one.
 </div>
 
 On a successful deploy the connection `root@127.0.0.1:<port>` is **registered
@@ -161,11 +161,11 @@ Never take the version from the request — take it from the server:
 *What version and vendor is the server on 3310 actually running?*
 </div>
 
-The agent reads both straight off the running server:
+One call answers both:
 
 ```text
-sandbox.version(port=3310)   → "11.8.x"
-sandbox.vendor(port=3310)    → "MariaDB"
+sandbox.get_info(detail="instance", port=3310)
+  → version "11.8.x", vendor "MariaDB", status "running"
 ```
 
 There is a vendor to ask about because the same machinery can also stand up a

@@ -9,7 +9,7 @@ description: >-
 level: advanced
 duration: "45 min"
 area: schema-management
-tools: ["msm.set_schema_statements", "msm.prepare_release", "msm.set_section_sql_content", "msm.generate_deployment_script", "msm.deploy_schema"]
+tools: ["msm.set_schema_statements", "msm.run_release_action", "msm.set_section_sql_content", "msm.deploy_schema"]
 skills: ["mariadb-schema-management-develop", "mariadb-schema-management-release", "mariadb-schema-management-deploy", "mariadb-alter-table"]
 path_label: "Schema Lifecycle, Step 3"
 prerequisites:
