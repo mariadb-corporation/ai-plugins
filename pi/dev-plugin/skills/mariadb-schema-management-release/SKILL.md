@@ -20,7 +20,10 @@ See `mariadb-schema-management` for the section model. Assume MariaDB 11.8.
 ## 1. Prepare the release
 
 ```text
-msm.run_release_action(action="prepare", version="1.1.0", next_version="1.2.0")
+msm.run_release_action(
+    action="prepare", version="1.1.0", next_version="1.2.0",
+    schema_project_path="/path/shop.msm.project",
+)
 ```
 
 This:
@@ -139,7 +142,10 @@ leave it empty.
 Only after the update script is filled:
 
 ```text
-msm.run_release_action(action="generate_script", version="1.1.0")
+msm.run_release_action(
+    action="generate_script", version="1.1.0",
+    schema_project_path="/path/shop.msm.project",
+)
     → releases/deployment/<schema>_deployment_1.1.0.sql
 ```
 

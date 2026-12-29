@@ -16,6 +16,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `dba.change_vendor_object`. The functions of MariaDB Shell itself keep their
   names.
 - The MSM skills, and `mariadb-rest-service-show`, teach the merged `msm.*` tools.
+- The MSM skills pass `schema_project_path`: without it an `msm.*` tool now takes
+  the MCP server's working directory, not the folder of `msm.cd`. A folder given
+  to `msm.run_extension` as an option must lie within the allowed paths.
 - The CLI guard names the new tools, and also denies the calls of `dba`'s
   topology, deployment and package functions, such as
   `mariadb-shell -- dba run action`, naming the matching tool. The settings only

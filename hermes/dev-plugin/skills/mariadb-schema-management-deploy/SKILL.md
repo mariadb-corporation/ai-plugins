@@ -39,6 +39,7 @@ names the versions.
 1. conn = db.connect(uri="root@host:port")        # open a connection first
 2. msm.deploy_schema(
        connection_id=conn,
+       schema_project_path="/path/shop.msm.project",
        version="1.1.0",        # optional; defaults to the latest generated script
        backup=True,            # optional; dump an existing schema before upgrading
        backup_directory="...", # optional; where the backup is written

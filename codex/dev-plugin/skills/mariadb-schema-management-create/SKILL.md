@@ -211,7 +211,10 @@ a release. See `mariadb-schema-management-develop`.
 The version lives in section 910 (the `msm_schema_version` view). Set it with:
 
 ```text
-msm.run_release_action(action="set_version", version="0.1.0")
+msm.run_release_action(
+    action="set_version", version="0.1.0",
+    schema_project_path="<parent dir>/notes-app.msm.project",
+)
 ```
 
 Use whatever development version you intend to release first; MSM starts a fresh project at `0.0.1`.
@@ -227,6 +230,7 @@ schema snapshot lists them: read it with
 ```text
 msm.edit_schema_diagram(
     action="create",
+    schema_project_path="<parent dir>/notes-app.msm.project",
     diagram="Main Diagram",
     views=["note_titles"],          # all views
     sequences=[...],                # all sequences

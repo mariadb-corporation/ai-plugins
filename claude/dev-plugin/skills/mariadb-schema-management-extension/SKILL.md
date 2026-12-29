@@ -49,6 +49,10 @@ msm.run_extension(extension, schema_project_path, objects?, object?, options?,
   its listing): `{"name": "main", "figures": [figure ids]}`, the figures the
   user means (ids from `msm.get_schema_diagrams`). `diagrams` in the answer
   names the diagrams it changed.
+- An option that is a folder (`input: "directory"` in its `parameters`) must
+  lie within the allowed paths, like the project; a relative one is the
+  project folder's. If it is refused, choose a folder inside the project or
+  ask the user to allow the path.
 - `last_run` holds the arguments of the previous run in this project: reuse
   them when the user says "run it again". `stale: true` means the schema
   changed since that run: tell the user, and offer to run it again.
