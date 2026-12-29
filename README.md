@@ -213,15 +213,15 @@ password from the secret store, so the agent never sees one. Configure the
 servers the agent may use with `mariadb-shell -- mcp setup` or its
 [command-line options](https://mariadb.com/docs/tools/community/mariadb-shell/mcp-server/automated-setup),
 and let it deploy sandboxes for local testing. It can also create a free MariaDB
-Cloud serverless service with `dba.create_vendor_object` and use the connection
+Cloud serverless service with `dba.change_vendor_object` and use the connection
 stored for it; it creates a billed one only after you run
 `mariadb-shell -- mcp setup --allowDbaBilledObjects=true`.
 
 Two layers keep it that way:
 
 - **The MCP server's instructions**, which a harness puts in the system prompt,
-  and its tool descriptions say so, and ask the agent to deploy sandboxes with a
-  random password.
+  and its tool descriptions say so, and ask the agent to deploy sandboxes
+  without naming a password, so that each gets a random one.
 - **A guard** blocks a shell command that uses `mariadb` or `mysql` to run SQL,
   `mariadb-shell` or `mysqlsh` in SQL mode or for an API call a tool wraps
   (`-- util dump-schemas`, or `-- msm get schema-diagrams` and
@@ -270,20 +270,20 @@ Four things to know regarding sandbox instances:
   server on the `PATH`, then among the versions it has already downloaded, then
   in its published index — fetching, checksum-verifying and unpacking one if it
   has to. You can also ask for a version (`server_version="11.8"`), and
-  `sandbox.list_available_versions` says what is on offer for your platform.
+  `sandbox.get_info` says what is on offer for your platform.
 - A database connection to the sandbox is automatically registered with the MCP server.
 - The sandbox is deployed without TLS, so command-line clients may need `--skip-ssl`.
 - A `root@'%'` account is created and the sandbox listens on all interfaces,
   which is worth changing outside a trusted network.
 
-The MCP server provides 51 tools in six groups:
+The MCP server provides 34 tools in six groups:
 
 | Group | Tools | What they do |
 | ----- | ----- | ------------ |
-| `db.*` | 8 | list connections and schemas, describe objects, run SQL |
-| `msm.*` | 18 | MariaDB Schema Management — versioned schema projects, releases, deployments |
-| `sandbox.*` | 9 | list deployable server versions and local instances; deploy, start, stop and delete local throwaway instances |
-| `util.*` | 10 | dump, load, export, import and copy data between servers, as background tasks; inspect a dump |
+| `db.*` | 9 | list connections and schemas, describe objects, run SQL |
+| `msm.*` | 11 | MariaDB Schema Management — versioned schema projects, releases, deployments |
+| `sandbox.*` | 2 | list deployable server versions and local instances; deploy, start, stop and delete local throwaway instances |
+| `util.*` | 6 | dump, load, export, import and copy data between servers, as background tasks; inspect a dump |
 | `task.*` | 3 | follow, list and cancel those background tasks |
 | `sql.*` | 3 | check, outline and format SQL text with MariaDB's grammar, no server needed (mariadb-shell 26.10.3+, needs `mariadb-lsp`) |
 

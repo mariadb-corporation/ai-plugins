@@ -38,7 +38,7 @@ a separate `test_stepN_*` so it is reported and can be run individually
      connection can't parse them); a `mariadb_rest_service` query is the
      fallback when the server's SQL tool can't be resolved.
 
-Teardown drops the sandbox with a real `sandbox.delete` MCP call (discovered
+Teardown drops the sandbox with a real `sandbox.run_action` MCP call (discovered
 from the server's own tools/list, so we don't hardcode the arg schema).
 
 Deselected by default (see pyproject.toml `addopts`). It self-skips unless the
@@ -82,7 +82,7 @@ REST_SERVICE_PATH = "/notesApp"
 
 def _build_prompt(port: int, password: str) -> str:
     # The root password is pinned so the test can both connect to verify the
-    # schema and stop the sandbox for teardown (sandbox.deploy sets a password;
+    # schema and stop the sandbox for teardown (the deploy sets a password;
     # a blank one is rejected on connect).
     return (
         "Work in the current directory and complete every step in order.\n\n"
@@ -242,24 +242,24 @@ def _sandbox_schemas(port: int, retries: int = 10, delay: float = 1.0) -> list[s
 def _teardown_sandbox(port: int, password: str) -> None:
     """Best-effort: stop then drop the sandbox with real MCP calls.
 
-    sandbox.delete refuses to remove a *running* instance, so it must be stopped
-    first (gracefully via sandbox.stop, which needs the root password; forcibly
-    via sandbox.kill as a fallback if the password is wrong or stop hangs).
+    The action delete refuses to remove a *running* instance, so it must be stopped
+    first (gracefully via the action stop, which needs the root password; forcibly
+    via the action kill as a fallback if the password is wrong or stop hangs).
     """
     def _errored(result) -> bool:
         return isinstance(result, dict) and result.get("isError")
 
     try:
         with MCPStdioClient([str(LAUNCHER)], env=_launcher_env(), timeout=60) as client:
-            stop = client.call_tool("sandbox.stop", {"port": port, "password": password})
+            stop = client.call_tool("sandbox.run_action", {"action": "stop", "port": port, "password": password})
             if _errored(stop):
-                print(f"sandbox.stop errored ({stop}); forcing sandbox.kill")
-                client.call_tool("sandbox.kill", {"port": port})
-            result = client.call_tool("sandbox.delete", {"port": port})
+                print(f"sandbox stop errored ({stop}); forcing a kill")
+                client.call_tool("sandbox.run_action", {"action": "kill", "port": port})
+            result = client.call_tool("sandbox.run_action", {"action": "delete", "port": port})
             if _errored(result):  # still running? kill and retry once
-                client.call_tool("sandbox.kill", {"port": port})
-                result = client.call_tool("sandbox.delete", {"port": port})
-            print(f"sandbox.delete via MCP -> {result}")
+                client.call_tool("sandbox.run_action", {"action": "kill", "port": port})
+                result = client.call_tool("sandbox.run_action", {"action": "delete", "port": port})
+            print(f"sandbox delete via MCP -> {result}")
     except Exception as exc:  # never let teardown mask the test result
         print(f"sandbox teardown via MCP failed: {exc}")
 

@@ -15,24 +15,27 @@ that only appears when the migration tooling is installed.
 
 | Group | Tools | What they do |
 | --- | --- | --- |
-| [`db.*`](#db--connections-and-sql) | 8 | List connections and schemas, describe objects, run SQL |
-| [`msm.*`](#msm--schema-management) | 15 | Versioned schema projects, releases, deployments |
-| [`sandbox.*`](#sandbox--throwaway-servers) | 9 | List deployable server versions; deploy, start, stop and delete local instances |
-| [`util.*`](#util--dumps-loads-and-copies) | 10 | Dump, load, export, import and copy data between servers, as background tasks; inspect a dump |
+| [`db.*`](#db--connections-and-sql) | 9 | List connections and schemas, describe objects, run SQL |
+| [`msm.*`](#msm--schema-management) | 11 | Versioned schema projects, releases, deployments |
+| [`sandbox.*`](#sandbox--throwaway-servers) | 2 | List deployable server versions; deploy, start, stop and delete local instances |
+| [`util.*`](#util--dumps-loads-and-copies) | 6 | Dump, load, export, import and copy data between servers, as background tasks; inspect a dump |
 | [`task.*`](#util--dumps-loads-and-copies) | 3 | Follow, list and cancel those background tasks |
 | [`sql.*`](#sql--check-outline-and-format-sql) | 3 | Check, outline and format SQL text with MariaDB's grammar — no server needed |
 | [`migrator.*`](#migrator--mysql-to-mariadb) | 4 | MySQL-to-MariaDB migration — **optional, not counted above** |
 
 </div>
 
-A server in **multi-tenant mode** (`mcp setup --multiTenant=true`, mariadb-shell
-26.10.0 and later) serves only the `db.*` group — 26.10.0 and 26.10.1 served
-`msm.*` too. The other groups run local servers and long jobs, or read and write
+A server in **multi-tenant mode** (`mcp setup --multiTenant=true`) serves only
+the `db.*` and `msm.*` groups, and `msm.*` only in the directories each user is
+allowed to use. Releases before mariadb-shell 26.12.2 may serve only `db.*`. The
+other groups run local servers and long jobs, or read and write
 files, on the server's own machine and are not offered to tenants.
 The plugins' launchers start a single-tenant server, which serves every group.
 
 <div class="callout" markdown="1">
-Arguments below are named as the tools take them. `connection_id` always comes
+Arguments below are named as the tools take them. Some tools do more than one
+thing, chosen by an `action`, `detail`, `scope` or `source`: each choice takes
+its own arguments, and one it does not take is refused by name. `connection_id` always comes
 from a prior `db.connect`. Anything taking a file path is subject to the
 allowed-paths list — see [How It Works]({{ '/how-it-works/#paths' | relative_url }}).
 </div>
@@ -48,6 +51,7 @@ allowed-paths list — see [How It Works]({{ '/how-it-works/#paths' | relative_u
 | `db.list_schemas` | `connection_id` | Schemas visible to the account. A missing schema is usually privileges. |
 | `db.list_objects` | `connection_id`, `schema_name`, `object_type="table"` | `table`, `view`, `procedure`, `function`, `trigger`, `event`. |
 | `db.get_object_details` | `connection_id`, `schema_name`, `object_name`, `object_type="table"` | Structured detail — columns, keys, indexes, constraints — not a `CREATE` string. Call this before proposing any schema change. |
+| `db.get_schema_columns` | `connection_id`, `schema_name`, `object_names=None`, `limit=None`, `offset=0` | The tables and views of a schema with their columns, keys and foreign keys, in one call instead of one `get_object_details` call each. |
 | `db.execute_sql` | `connection_id`, `sql`, `params=None` | One statement. Use it when you want rows back or need parameters. |
 | `db.execute_sql_script` | `connection_id`, `sql_script=None`, `file_path=None`, `stop_on_error=True`, `limit=None`, `column_metadata=False` | Multi-statement, in order, on the connection's session. **Not a transaction, and a failed statement does not raise** — see the warning below. |
 | `db.close` | `connection_id` | Closes it. Idle connections are reaped anyway, but close before deleting a sandbox. |
@@ -75,7 +79,7 @@ variables, the current schema, an open transaction — is gone.
 
 MariaDB Schema Management. See
 [Tutorial 6]({{ '/tutorials/versioned-schema-with-msm/' | relative_url }}) for the
-workflow and the section model. These are the 18 tools an agent gets; msm's
+workflow and the section model. These are the 11 tools an agent gets; msm's
 other tools (project settings, schema rename, online `ALTER TABLE`, …) serve the MariaDB VS Code extension only, which keeps clients with a tool limit (GitHub
 Copilot takes 128) within it.
 
@@ -84,22 +88,15 @@ Copilot takes 128) within it.
 | Tool | Arguments | Notes |
 | --- | --- | --- |
 | `msm.create_project` | `schema_name`, `target_path`, `copyright_holder`, `license`, `overwrite_existing`, … | Scaffolds `<schema>.msm.project/` and adds it to the project list. An unrecognized `license` name is rejected. |
-| `msm.import_workbench_model` | `model_path`, `target_path`, `schema`, `copyright_holder`, `license`, … | Creates a project from a MySQL Workbench model (`.mwb`): tables, foreign keys and the model's rows (section 140), views, routines, triggers and events (150), roles and grants (170), and the model's EER diagrams (with `showIndexes` true and the model's page settings; an unknown paper gives a warning and A4 portrait pages). Attached scripts are listed in `scripts_not_imported`, not imported; review them and `warnings` with the user. Needs no connection. |
-| `msm.list_projects` | — | The projects of the project list an agent may work on, with each one's `development_version` and `last_released_version`. |
-| `msm.get_project_information` | `schema_project_path` | The project's settings and versions as `"x.y.z"`: `currentDevelopmentVersion`, `lastReleasedVersion`, `releasedVersions` and `deploymentScriptVersions` (oldest first), and what keeps `deploy_schema` from running: `missingDeploymentScripts` (released versions without a deployment script; generate each with `generate_deployment_script`) and `unreleasedDeploymentScripts` (deployment scripts of no release). |
-| `msm.set_development_version` | `version`, `schema_project_path` | Sets the version in section 910 of the development script. |
-| `msm.get_section_sql_content` | `file_path`, `section_id` | Read one section. |
-| `msm.set_section_sql_content` | `file_path`, `section_id`, `sql_content` | Write one section. **Always edit sections through these two** so the banners are never corrupted — but change tables with `set_schema_statements`: a hand edit of section 140 after a release gets no `ALTER`. |
+| `msm.import_schema` | `source`, and per source: **`live`** `connection_id`, `schema`, `target_path`, `objects`, …; **`reference`** `connection_id`, `schema`, `objects`, `schema_project_path`; **`workbench`** `model_path`, `target_path`, `schema`, …; `dry_run` | `live` creates a project from a schema on a server (no data, users or grants), as a background task — follow it with `task.get`. `workbench` creates one from a MySQL Workbench model (`.mwb`): tables, foreign keys and the model's rows (section 140), views, routines, triggers and events (150), roles and grants (170), and the model's EER diagrams (with `showIndexes` true and the model's page settings; an unknown paper gives a warning and A4 portrait pages). Attached scripts are listed in `scripts_not_imported`, not imported; review them and `warnings` with the user. Needs no connection. `reference` stores another schema's tables, sequences and views from a server in `development/references/<schema>.sql` (a stored reference, never released or deployed) and adds it to `schemaDependencies`; it rewrites the whole file, so a second call refreshes it. `dry_run=True` (`live`, `reference`; with `connection_id` and `schema` only) imports nothing and lists the schema's objects and the version msm deployed there. |
+| `msm.get_project` | `detail="project"`, `schema_project_path`; **`section`** `file_path`, `section_id` | Read only; the answer is under the detail's name. `project`: the project's settings and versions as `"x.y.z"`: `currentDevelopmentVersion`, `lastReleasedVersion`, `releasedVersions` and `deploymentScriptVersions` (oldest first), and what keeps `deploy_schema` from running: `missingDeploymentScripts` (released versions without a deployment script; generate each with `run_release_action`) and `unreleasedDeploymentScripts` (deployment scripts of no release). `projects` (no other argument): the projects of the project list an agent may work on, with each one's `development_version` and `last_released_version`. `section`: the SQL of one section of a script. |
+| `msm.set_section_sql_content` | `file_path`, `section_id`, `sql_content` | Write one section. **Always read sections with `get_project` and write them with this** so the banners are never corrupted — but change tables with `set_schema_statements`: a hand edit of section 140 after a release gets no `ALTER`. |
 | `msm.set_schema_statements` | `statements`, `renames`, `dropped_columns`, `expect`, `replaces`, `base_hash`, `schema_project_path` | Takes plain SQL, one statement per item, no `DELIMITER` lines: `CREATE` and `DROP` of tables, sequences, views, routines, triggers and events (named without the schema; a table, sequence or view qualified with a stored reference's schema goes into that reference's file, with no migration) and of REST services, schemas, views, procedures and functions, mixed in one call and written all or nothing. `ALTER` and `RENAME` are refused. Adds, replaces or **changes** objects, each in the right section. A changed `CREATE TABLE` must be complete (a left-out column is dropped, a left-out table option removed; `AUTO_INCREMENT=n` is kept); after a release its `ALTER TABLE` is kept for the next update script. `renames` (`{table: {old: new}}`) keeps a renamed column's data; a drop that looks like a rename is refused until `renames` or `dropped_columns` (`{table: [column]}`) says which it is. `base_hash` is optional. An existing sequence is refused. A `DROP` (`DROP TABLE t, u` drops both; `IF EXISTS` skips what the project lacks) is kept for the next update script after a release; it is refused for an object another one needs. REST statements go into section 180 as `CREATE OR REPLACE` (`IF NOT EXISTS` is refused) and must name their service and schema (`ON SERVICE /svc SCHEMA /p`, `FROM SERVICE /svc SCHEMA /p`; relying on `USE REST` is refused); a REST `DROP` removes the item and what is on it, and the next release's section 280 drops it on servers. `replaces` renames a REST object. Each entry of the answer's `statements` has an `action`: `added`, `replaced`, `unchanged`, `dropped` or `skipped`; a refusal names the statement (`Statement 2 ...`). |
 | `msm.edit_schema` | `edits`, `base_hash`, `schema`, `schema_project_path` | Changes objects by structured edits instead of SQL, applied in order, all or nothing: `modify_column` (`table`, `column`, `new_column`: the whole column as the snapshot has it), `rename_table`, `rename_column`, `add_column`, `drop_column`, `set_table_options`, `add_index`, `set_primary_key`, `add_foreign_key`, … and add, replace, rename and drop ops for views, routines, triggers, events and sequences. `base_hash` (required) is the snapshot's `source_hash` from the `get_schema_diagrams` summary; a stale one is refused. Keeps the same migration statements as `set_schema_statements`; renames keep data and diagrams follow them. Answers with `rows` (the new `source_hash` among them), `files`, `migration`, `notes`. `schema` names a stored reference to edit instead (its tables, sequences and views; `base_hash` is then its `referenced_schemas` entry's `source_hash`; no migration); a linked schema is refused with its project's path. |
 | `msm.get_schema_diagrams` | `schema_project_path`, `diagram`, `all_rows` | Read only. No arguments: the summary (each diagram's name, counts and `hash`, and whether the snapshot is current, with its `source_hash`). `diagram`: that diagram, with its `hash`, and the snapshot. `all_rows=True`: every row. |
 | `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `referenced`, `keep_placed`, `setup`, `document`, `edits`, `base_hash`, `new_name`, `schema_project_path` | `create` (`diagram`, the object lists, `setup`; all tables by default, laid out), `layout` (`diagram`, the lists, `keep_placed=True`; adds objects and lays out the unplaced figures, `False`: all), `edit` (`diagram`, `edits`, `base_hash`; see below), `set` (`document`, `base_hash`; replaces the whole `msm-diagram/1` document, which carries its name), `rename` (`diagram`, `new_name`), `remove` (`diagram`). An argument of another action is refused, naming the ones the action takes. Every answer has `files` and, but for `remove`, the diagram's `hash`. `set` and `edit` refuse a stale `base_hash`: "The diagram `X` changed since the version the change was made against". `referenced` (`create`, `layout`: `{"sakila": ["film"]}`) adds tables, views and sequences of referenced schemas, shown only when named, as grey `sakila.film` figures. |
-| `msm.prepare_release` | `version`, `next_version`, `schema_project_path`, … | Snapshots the development script and creates the update script, holding the statements `set_schema_statements` kept, plus the REST removals in section 280. |
-| `msm.generate_deployment_script` | `version`, `schema_project_path`, `overwrite_existing` | Composes the create-or-upgrade artifact. Run **after** completing the update script. |
-| `msm.deploy_schema` | `connection_id`, `version`, `schema_project_path`, `backup`, `backup_directory`, `online_alter`, `check_references`, `check_drift`, `verify` | Applies a version to a live server, running each upgrade `ALTER TABLE` online where the server allows. Needs an open `db.connect` connection. Refused while `get_project_information` lists missing or unreleased deployment scripts; the refusal names the versions. `check_references` (default: the project's `checkReferences`, else off) first checks that the server has the other schemas' tables, views and columns the version's foreign keys and views name. `check_drift` (default: the project's `checkDrift`, else off) refuses an upgrade when the server's schema or its release's version file changed since the deployment, reading the deployment fingerprint first. `verify` (default on) compares the deployed schema with its release afterwards and, where it verifies, writes that fingerprint. |
-| `msm.list_live_schema_objects` | `connection_id`, `schema` | The objects of a schema on a server that `import_live_schema` can import, and the version msm deployed there. |
-| `msm.import_live_schema` | `connection_id`, `schema`, `target_path`, `objects`, … | Creates a project from a schema on a server (no data, users or grants), as a background task — follow it with `task.get`. |
-| `msm.import_schema_reference` | `connection_id`, `schema`, `objects`, `schema_project_path` | Stores another schema's tables, sequences and views from a server in `development/references/<schema>.sql` (a stored reference, never released or deployed) and adds it to `schemaDependencies`. Rewrites the whole file, so a second call refreshes it. |
+| `msm.run_release_action` | `action`, `version`, `schema_project_path`; **`prepare`** `next_version`, `allow_to_stay_on_same_version`, `overwrite_existing`; **`generate_script`** `overwrite_existing` | `set_version` sets the version in section 910 of the development script. `prepare` snapshots the development script and creates the update script, holding the statements `set_schema_statements` kept, plus the REST removals in section 280. `generate_script` composes the create-or-upgrade artifact; run it **after** completing the update script. Answers with the `version` and the `files` written. |
+| `msm.deploy_schema` | `connection_id`, `version`, `schema_project_path`, `backup`, `backup_directory`, `online_alter`, `check_references`, `check_drift`, `verify` | Applies a version to a live server, running each upgrade `ALTER TABLE` online where the server allows. Needs an open `db.connect` connection. Refused while `get_project` lists missing or unreleased deployment scripts; the refusal names the versions. `check_references` (default: the project's `checkReferences`, else off) first checks that the server has the other schemas' tables, views and columns the version's foreign keys and views name. `check_drift` (default: the project's `checkDrift`, else off) refuses an upgrade when the server's schema or its release's version file changed since the deployment, reading the deployment fingerprint first. `verify` (default on) compares the deployed schema with its release afterwards and, where it verifies, writes that fingerprint. |
 | `msm.compare_schema` | `connection_id`, `schema`, `expected`, `actual`, `schema_project_path`, `substitutions`, `objects`, `reference` | Read only. Compares two versions of a schema: the server's with what was deployed (the default) or with a version of the project, or two versions of the project without a server. `reference` compares a referenced schema's development state with the server (a stored reference on the objects it holds). Answers with `equal`, `diff`, `uncertain`, `warnings` and `source_hash`. |
 | `msm.list_extensions` | `schema_project_path`, `target` | Read only. The MSM extensions served: functions of installed shell plugins that work on a project (e.g. `msmCoreExt.generateAuditLogTriggers`), each with its `parameters`, the `objects` or `object` it takes, its `last_run` and `stale`. Served only where `mcp setup --msmExtensions` allows an extension (every one on the VS Code extension's `--gui` server). |
 | `msm.run_extension` | `extension`, `schema_project_path`, `objects`, `object`, `options`, `diagram` | Runs an extension the server serves; its arguments become its `last_run`. `diagram` (`{name, figures}`) is for an extension that works on a diagram; the answer's `diagrams` names those it changed. The files it generates are rewritten whole by its next run: never edit them by hand. |
@@ -152,10 +149,10 @@ refused). For a diagram printed on several pages, pass
 `set_diagram` edit later.
 
 <div class="callout callout--warn" markdown="1">
-**The ordering rule.** `prepare_release` → **complete the update script** (hand
+**The ordering rule.** `prepare` → **complete the update script** (hand
 edits and data backfills in section 240, removed routines in 260, revoked
 privileges in 270; msm has already put in what `set_schema_statements`
-kept) → `generate_deployment_script`. Generating before
+kept) → `generate_script`. Generating before
 that produces a script that creates the schema perfectly on an empty server and
 **silently fails to upgrade** an existing install.
 </div>
@@ -171,7 +168,7 @@ that produces a script that creates the schema perfectly on an empty server and
 | **150** | 260 | **Idempotent: views, procedures, functions, triggers, events.** 260: only `DROP PROCEDURE/FUNCTION IF EXISTS` of removed routines |
 | 160 | — | Schema snapshot and diagrams — written by msm, never by hand |
 | 170 | 270 | Authorization — 170: `CREATE ROLE IF NOT EXISTS`, `GRANT`; 270: only `REVOKE`, `DROP ROLE` |
-| 180 | 280 | Optional MariaDB REST Service endpoints (`CREATE OR REPLACE REST …`); 280 removes dropped ones and is filled by `prepare_release` |
+| 180 | 280 | Optional MariaDB REST Service endpoints (`CREATE OR REPLACE REST …`); 280 removes dropped ones and is filled by the action `prepare` |
 | 190 | 290 | Removal of the `msm_` helpers |
 
 </div>
@@ -197,15 +194,8 @@ See [Tutorial 4]({{ '/tutorials/sandbox-lifecycle/' | relative_url }}).
 
 | Tool | Arguments | Notes |
 | --- | --- | --- |
-| `sandbox.list_available_versions` | `series` | Versions `deploy` can be asked for. No argument: the newest patch of each series. `series="11.8"` or `"11"`: every release below it. Only packages built for this platform are listed, and anything listed can be deployed. |
-| `sandbox.deploy` | `port`, `password`, `sandbox_dir`, `allow_root_from`, `server_id`, `ssl=False`, `server_version`, `mariadbd_path`, `mariadbd_options`, `timeout` | Creates and starts an instance, and **registers its connection with the MCP server**. Resolves a server from the `PATH`, then already-downloaded versions, then the published index — **no MariaDB Server need be installed**. `server_version` accepts `11.8.9`, `11.8` or `11`, and is refused together with `mariadbd_path`. |
-| `sandbox.list_instances` | `port` | The instances in the default sandbox location, with `version` and `status` (`running` or `stopped`). Pass a `port` to check one instance cheaply. |
-| `sandbox.start` | `port`, `sandbox_dir`, `mariadbd_path`, `timeout` | Restarts an existing instance with its data intact. |
-| `sandbox.stop` | `port`, `sandbox_dir`, `password`, `timeout` | Graceful shutdown. Leave `password` empty: the root password stored at deploy time is used. |
-| `sandbox.kill` | `port`, `sandbox_dir` | Forceful. The fallback when `stop` will not. |
-| `sandbox.delete` | `port`, `sandbox_dir` | Removes the instance. **Refuses a running one** — stop or kill first. |
-| `sandbox.vendor` | `port`, `sandbox_dir`, `mariadbd_path` | `MariaDB` or `MySQL`. The sandbox machinery can stand up either. |
-| `sandbox.version` | `port`, `sandbox_dir`, `mariadbd_path` | The instance's server version. |
+| `sandbox.run_action` | `action`, `port`, `sandbox_dir`; **`deploy`** `password`, `server_version`, `mariadbd_path`, `mariadbd_options`, `allow_root_from`, `server_id`, `ssl=False`, `openssl_path`, `timeout`; **`start`** `mariadbd_path`, `timeout`; **`stop`** `password`, `timeout` | `deploy` creates and starts an instance, and **registers its connection with the MCP server**. Leave `password` out: a random one is set and stored with the connection. It resolves a server from the `PATH`, then already-downloaded versions, then the published index — **no MariaDB Server need be installed**. `server_version` accepts `11.8.9`, `11.8` or `11`, and is refused together with `mariadbd_path`. `start` restarts an instance with its data intact, `stop` shuts it down gracefully, `kill` is the fallback when `stop` will not, and `delete` removes the instance and **refuses a running one** — stop or kill first. |
+| `sandbox.get_info` | `detail="instances"`, `port`, `sandbox_dir`; **`instance`** `mariadbd_path`; **`available_versions`** `series` | Read only; the answer is under the detail's name. `instances`: the instances in the sandbox location, with `version` and `status` (`running` or `stopped`); pass a `port` to check one cheaply. `instance`: the one on `port`, with its `vendor` too (`MariaDB` or `MySQL`; the sandbox machinery can stand up either). `available_versions`: the versions `deploy` can be asked for. No `series`: the newest patch of each series. `series="11.8"` or `"11"`: every release below it. Only packages built for this platform are listed, and anything listed can be deployed. |
 
 </div>
 
@@ -218,10 +208,9 @@ want.
 </div>
 
 <div class="callout callout--warn" markdown="1">
-**A downloaded server changes how you stop and restart it.** It is not on the
-`PATH`, so `sandbox.start` needs the `mariadbd_path` the deploy reported, and
-shutdown needs **`sandbox.kill`** — `sandbox.stop` takes no `mariadbdPath` and
-cannot find the binary. The deploy message says so at the time.
+**A downloaded server changes how you restart it.** It is not on the `PATH`, so
+the action `start` needs the `mariadbd_path` the deploy reported. The deploy
+message says so at the time.
 </div>
 
 Instances live in `~/.mariadb-shell/sandboxes/<port>/` on macOS and Linux, and
@@ -243,16 +232,12 @@ every one of them works on a connection from `db.connect`.
 
 | Tool | Arguments | Notes |
 | --- | --- | --- |
-| `util.dump_instance` | `connection_id`, `output_url`, `options=None` | The whole server. `output_url` is a directory that must not exist or be empty — or a file ending in `.mariadb.dump.zip`, for the dump as one ZIP file. |
-| `util.dump_schemas` | `connection_id`, `schemas`, `output_url`, `options=None` | The named schemas. |
-| `util.dump_tables` | `connection_id`, `schema`, `tables`, `output_url`, `options=None` | Tables and views of one schema. `tables=[]` with `{"all": true}` dumps every one. |
+| `util.dump` | `connection_id`, `scope`, `output_url`, `schemas`, `schema`, `tables`, `options=None` | `scope` is `instance` (the whole server), `schemas` (needs `schemas`) or `tables` (needs `schema` and `tables`; `tables=[]` with `{"all": true}` dumps every one). `output_url` is a directory that must not exist or be empty — or a file ending in `.mariadb.dump.zip`, for the dump as one ZIP file. |
 | `util.export_table` | `connection_id`, `table`, `output_url`, `options=None` | One table's rows to one file. `table` is `t` or `schema.t`. |
-| `util.load_dump` | `connection_id`, `url`, `options=None`, `extraction_budget_mb` | Loads a dump made by any of the three dump tools, a directory or a `.mariadb.dump.zip`. **The server needs `local_infile` on.** |
+| `util.load_dump` | `connection_id`, `url`, `options=None`, `extraction_budget_mb` | Loads a dump made by `util.dump`, a directory or a `.mariadb.dump.zip`. **The server needs `local_infile` on.** |
 | `util.inspect_dump` | `url`, `schema=None` | What a dump holds — kind, completeness, source, schemas and objects — without loading it. Local dumps only; answers directly, no task. |
 | `util.import_table` | `connection_id`, `urls`, `options=None` | A file, or a list of files, into a table that **must already exist**. Wildcards `*` and `?` work. Needs `local_infile`. |
-| `util.copy_instance` | `connection_id`, `target_connection_id`, `options=None` | Dumps from the source and loads into the target at once, **no files written**. The target must be another server with `local_infile` on. |
-| `util.copy_schemas` | `connection_id`, `schemas`, `target_connection_id`, `options=None` | The same, for the named schemas. |
-| `util.copy_tables` | `connection_id`, `schema`, `tables`, `target_connection_id`, `options=None` | The same, for tables of one schema. `{"schema": "other"}` loads them into another schema. |
+| `util.copy` | `connection_id`, `target_connection_id`, `scope`, `schemas`, `schema`, `tables`, `options=None` | Dumps from the source and loads into the target at once, **no files written**, with the same `scope` as `util.dump`. The target must be another server with `local_infile` on. For tables, `{"schema": "other"}` loads them into another schema. |
 | `task.get` | `task_id`, `since=0`, `wait_ms=0` | A task's `status`, stages, current `progress` (with `percent`, `throughput`, `eta_seconds`), the messages after `since`, `next_since`, and its `result` or `error` once it ended. `wait_ms` (at most 30000) waits for news instead of answering at once. |
 | `task.list` | `task_type=None` | This client's tasks, oldest first, without their messages. |
 | `task.cancel` | `task_id` | Interrupts the utility as Ctrl+C would; the task ends `cancelled`. |

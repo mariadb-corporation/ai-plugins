@@ -66,6 +66,10 @@ EXTENSION_ONLY = [
     for path in [*CASES["extension_only_shell_api"], *CASES["extension_only_nested_shell_api"]]
 ]
 CASES["deny"] += EXTENSION_ONLY
+# One call per dba setting only the user makes: denied, with a denial that
+# names no tool but `mcp setup`.
+USER_ONLY = [_call(path) for path in CASES["user_only_shell_api"]]
+CASES["deny"] += USER_ONLY
 
 # The plugins that carry the mariadb MCP server, and so the guard.
 GUARDED = sorted(p for p in HARNESS_DIR.glob("*-plugin") if (p / ".mcp.json").is_file())
@@ -152,6 +156,15 @@ def test_guard_sends_an_extension_only_function_to_the_extension(command: str):
     decision, reason = _output(CANONICAL / "mariadb-cli-guard.sh", command)
     assert decision == "deny"
     assert CASES["extension_only_denial"] in reason
+    assert "call the MCP tool" not in reason
+
+
+@pytest.mark.skipif(BASH is None, reason="bash is not installed")
+@pytest.mark.parametrize("command", USER_ONLY)
+def test_guard_leaves_a_user_only_setting_to_the_user(command: str):
+    decision, reason = _output(CANONICAL / "mariadb-cli-guard.sh", command)
+    assert decision == "deny"
+    assert CASES["user_only_denial"] in reason
     assert "call the MCP tool" not in reason
 
 

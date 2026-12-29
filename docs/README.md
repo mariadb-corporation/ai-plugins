@@ -168,7 +168,7 @@ Two things worth knowing before editing:
   hero background's bottom overhang. They must stay equal or a band of gradient
   shows below the curve.
 - **`min-width: 0` on grid children.** Grid and flex items default to
-  `min-width: auto`, so a long identifier like `sandbox.list_available_versions`
+  `min-width: auto`, so a long identifier like `db.execute_sql_script`
   will widen the page instead of wrapping. Every grid in the file sets it, and
   `.prose code` may break mid-token — except inside a table cell, where the table
   scrolls instead.

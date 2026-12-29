@@ -21,7 +21,7 @@ Sibling of `test_e2e_claude.py`, but instead of the REST skills this drives the
 dev-plugin loaded, `mariadb-shell` MCP server wired in — to take a note-taking
 schema through **two versioned releases** with the `msm.*` tools, then proves the
 whole stack worked by inspecting the schema project the tools wrote to disk. No
-database/sandbox is involved: MSM `prepare_release` / `generate_deployment_script`
+database/sandbox is involved: the actions `prepare` / `generate_script` of `msm.run_release_action`
 are pure on-disk operations, so every side effect is a file.
 
 The single (expensive) claude run happens once in the module-scoped `workflow`
@@ -33,7 +33,7 @@ and can be run individually (`pytest -k step4`). The steps:
   2. The v1.0.0 snapshot uses the *right sections*: the `user`/`note` tables land
      in the non-idempotent create section 140 and the activity VIEW in the
      idempotent section 150 → the section model from the skills was followed.
-  3. The v1.0.0 deployment script was generated → `msm.generate_deployment_script`.
+  3. The v1.0.0 deployment script was generated → the action `generate_script`.
   4. The 1.0.0→1.1.0 **update script was FILLED** (the rule everyone forgets):
      new `notebook`/`tag` tables in update section 240 — not left as the empty
      template — and the `notes_details` VIEW is in section 150 of the 1.1.0
@@ -388,7 +388,7 @@ def test_step2_v1_0_0_uses_right_sections(workflow):
 
 
 def test_step3_v1_0_0_deployment_generated(workflow):
-    """msm.generate_deployment_script produced the 1.0.0 deployment script."""
+    """The action generate_script produced the 1.0.0 deployment script."""
     proj = workflow["msm_project"]
     assert proj is not None, f"no MSM project.{workflow['diagnostics']}"
     dep = proj / "releases" / "deployment" / f"{SCHEMA}_deployment_1.0.0.sql"
@@ -408,7 +408,7 @@ def test_step4_update_script_filled(workflow):
         cands = sorted(updates.glob(f"{SCHEMA}_*_to_1.1.0.sql"))
         assert cands, (
             f"no 1.0.0->1.1.0 update script under releases/updates — "
-            f"prepare_release(1.1.0) did not run.{workflow['diagnostics']}"
+            f"The action prepare (1.1.0) did not run.{workflow['diagnostics']}"
         )
         upd = cands[0]
 

@@ -19,7 +19,7 @@
 # in this repo.
 #
 # The MCP server (the mariadb-shell MCP plugin) reads MARIADB_RESTD_VERSION: when
-# an agent sets up a REST Daemon with restd.configure_restd and names no version,
+# an agent sets up a REST Daemon with restd.run_action and names no version,
 # an installed mariadb-restd older than this is passed over and the newest
 # release installed. It is the restd counterpart of MARIADB_SHELL_VERSION, kept
 # in the same places (see scripts/set-mariadb-shell-version.sh): each plugin's

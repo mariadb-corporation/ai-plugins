@@ -67,7 +67,7 @@
 #                             prerelease, or to 0 to refuse one entirely.
 #   MARIADB_SHELL_REPO        Passed through: owner/repo to install from.
 #   MARIADB_RESTD_VERSION     Passed on to the MCP server: the lowest mariadb-restd
-#                             its restd.configure_restd accepts when the agent names
+#                             its restd.run_action accepts when the agent names
 #                             none (default below). An older one is passed over and
 #                             the newest release installed.
 #   MARIADB_SHELL_TOKEN       Token for a private repository. GH_TOKEN and

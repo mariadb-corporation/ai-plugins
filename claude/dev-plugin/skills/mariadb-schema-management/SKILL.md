@@ -37,7 +37,7 @@ deploy vX (create fresh OR upgrade)        →  mariadb-schema-management-deploy
         └──────────────► back to develop (dev version already bumped)
 ```
 
-> **The one rule everyone gets wrong:** `prepare_release` creates the update
+> **The one rule everyone gets wrong:** the action `prepare` creates the update
 > script (`releases/updates/<schema>_<prev>_to_<vX>.sql`) holding only what
 > `msm.set_schema_statements` kept (the `ALTER`s and `DROP`s of the changes
 > made through it). You MUST complete it — data
@@ -70,12 +70,12 @@ deploy vX (create fresh OR upgrade)        →  mariadb-schema-management-deploy
 `onlineAlter` (see `-deploy`), `maxInlineSectionSize`, `substitutions`,
 `schemaDependencies` (see "Referenced schemas" below), `checkReferences`
 and `checkDrift` (see `-deploy`). Read them with
-`msm.get_project_information`. They are
+`msm.get_project`. They are
 changed in the MariaDB extension (its `msm.set_project_settings` tool is not
 served to agents), which also updates the notices and license blocks of the
 development files; never edit `msm.project.json` by hand. The one setting an
 agent's tool writes is a stored reference in `schemaDependencies`, which
-`msm.import_schema_reference` adds.
+`msm.import_schema(source="reference")` adds.
 
 ### Referenced schemas
 
@@ -89,7 +89,7 @@ those schemas. An entry has one of two forms:
   `CREATE` statements of that schema's tables, views and sequences in
   `development/references/<schema>.sql`: plain `CREATE` statements, never
   part of a release, an update script or a deployment. Write the file from a
-  server with `msm.import_schema_reference`, and change it with
+  server with `msm.import_schema(source="reference")`, and change it with
   `msm.set_schema_statements` or `msm.edit_schema`.
 - **`{"schema": "sakila", "project": "../sakila.msm.project"}`** is a
   **linked project**: the schema is another MSM project, read from its folder
@@ -114,7 +114,7 @@ carries the `_next` suffix (no version in the name); the version is stored in th
 MSM scripts are plain SQL split into numbered sections, each starting with a
 banner. **The section a statement lives in determines how the deployment script
 treats it.** Always edit sections with
-`msm.get_section_sql_content` / `msm.set_section_sql_content` (by
+`msm.get_project(detail="section")` / `msm.set_section_sql_content` (by
 `file_path` + `section_id`) so the banners are never corrupted.
 
 A banner has an exact shape, every line at column 0:
@@ -156,7 +156,7 @@ refuses it for two errors:
 | 170 | Authorization: `CREATE ROLE IF NOT EXISTS` / `GRANT` — run in full on every deployment |
 | 180 | Optional MariaDB REST Service endpoints (`CREATE OR REPLACE REST ...`) — run in full on every deployment; updates endpoints in place and keeps their ids, but never removes one (that is the update script's 280). Write it with `CREATE REST ...` and `DROP REST ...` statements sent to `msm.set_schema_statements` (see `-develop`) |
 | 190 | Removal of the `msm_` helpers |
-| 910 | Final schema version — set via `msm.set_development_version` |
+| 910 | Final schema version — set via `msm.run_release_action(action="set_version")` |
 | 920 | Server-variable restore (provided) |
 
 **Update script** (fill during `-release`):
@@ -168,7 +168,7 @@ refuses it for two errors:
 | **240** | **Non-idempotent changes + drops: `ALTER TABLE`, new tables/sequences, data backfill, and `DROP ... IF EXISTS` of every table / SEQUENCE / VIEW / TRIGGER / EVENT the new version no longer has** |
 | **260** | **Removal of PROCEDUREs and FUNCTIONs: `DROP PROCEDURE/FUNCTION IF EXISTS`** of every routine the new version no longer has (a routine DROP fails inside 240, error 1357) |
 | 270 | `REVOKE` / `DROP ROLE` only. New roles and grants go in the dev script's section 170 |
-| 280 | Removal of REST Endpoints — **filled by `msm.prepare_release`**: `DROP REST ...` / `DROP REST SERVICE IF EXISTS` / `ALTER REST SERVICE ... REMOVE AUTH APP ... IF EXISTS` for what the previous release's 180 created and this one's does not. Review it; do not normally write it |
+| 280 | Removal of REST Endpoints — **filled by `msm.run_release_action(action="prepare")`**: `DROP REST ...` / `DROP REST SERVICE IF EXISTS` / `ALTER REST SERVICE ... REMOVE AUTH APP ... IF EXISTS` for what the previous release's 180 created and this one's does not. Review it; do not normally write it |
 | 290 | Removal of the 230 update helpers — **nothing else** |
 | 910 / 920 | New version + server-variable restore (provided) |
 
@@ -196,30 +196,30 @@ routine DROPs such scripts keep in 290).
 - **Authorization and REST work the same way:** the target's sections 170 and
   180 also run on every deployment (170 after the 270 steps), so new roles,
   grants and endpoints reach upgraded schemas through them. Removing an
-  endpoint from 180 is enough: `msm.prepare_release` writes its drop into the
-  update script's section 280. Section 270 is only
-  for what 170 cannot express: `REVOKE` and `DROP ROLE`. Never `GRANT` in 270 —
-  on an upgrade it runs before 170 creates a new role, and the deployment fails
+  endpoint from 180 is enough: `msm.run_release_action(action="prepare")`
+  writes its drop into the update script's section 280. Section 270 is only for
+  what 170 cannot express: `REVOKE` and `DROP ROLE`. Never `GRANT` in 270 — on
+  an upgrade it runs before 170 creates a new role, and the deployment fails
   (error 1133, because the scripts set `NO_AUTO_CREATE_USER`).
 
-**Schema diagrams (section 160).** The `msm_metadata` VIEW (`name`,
-`format`, `document`) holds one row `schema_definition` (format `msm-schema/1`):
-a snapshot of the schema objects the CREATE statements define, as the MariaDB SQL
+**Schema diagrams (section 160).** The `msm_metadata` VIEW (`name`, `format`,
+`document`) holds one row `schema_definition` (format `msm-schema/1`): a
+snapshot of the schema objects the CREATE statements define, as the MariaDB SQL
 language server (`mariadb-lsp`) outlines them; and one row per EER diagram
-(format `msm-diagram/1`: layers, figures, connections). On a server, a
-verified deployment adds a `deployment` row (format `msm-deployment/1`), the
-fingerprint the drift check reads (see `-deploy`). **The CREATE statements
-are the source of truth** — never edit section 160.
-`msm.set_schema_statements` makes the snapshot
-again (first, too, when the script was edited by hand), and so does
-`msm.prepare_release`, which **fails without `mariadb-lsp`, or when a
-statement of the development script cannot be parsed** (the snapshot would
-miss its objects). The diagrams are made and changed with the diagram tools
-(see `mariadb-schema-management-diagrams`), which make the snapshot again first where the script changed. Once
-the VIEW is larger than the project's `maxInlineSectionSize` (default 16 KB, in
-`msm.project.json`) msm keeps it in `development/sections/160_schema_diagrams.sql`,
-included with SOURCE. (Servers deployed by an older msm have it as
-`msm_schema_diagrams`; msm reads both.)
+(format `msm-diagram/1`: layers, figures, connections). On a server, a verified
+deployment adds a `deployment` row (format `msm-deployment/1`), the fingerprint
+the drift check reads (see `-deploy`). **The CREATE statements are the source
+of truth** — never edit section 160. `msm.set_schema_statements` makes the
+snapshot again (first, too, when the script was edited by hand), and so does
+`msm.run_release_action(action="prepare")`, which **fails without
+`mariadb-lsp`, or when a statement of the development script cannot be parsed**
+(the snapshot would miss its objects). The diagrams are made and changed with
+the diagram tools (see `mariadb-schema-management-diagrams`), which make the
+snapshot again first where the script changed. Once the VIEW is larger than the
+project's `maxInlineSectionSize` (default 16 KB, in `msm.project.json`) msm
+keeps it in `development/sections/160_schema_diagrams.sql`, included with
+SOURCE. (Servers deployed by an older msm have it as `msm_schema_diagrams`; msm
+reads both.)
 
 **Delimiter/placement rule** (why the split exists): in the generated deployment
 script, sections **140, 240, 170, 270** become the *body of a stored procedure*
@@ -230,17 +230,34 @@ script, sections **140, 240, 170, 270** become the *body of a stored procedure*
 
 ## The `msm.*` MCP tools
 
-An MCP server serves an agent these 18 `msm.*` tools:
+An MCP server serves an agent these 11 `msm.*` tools. Where a tool has an
+`action`, `detail` or `source`, it takes only that choice's arguments and
+refuses the others by name:
 
-- **Project:** `msm.create_project`, `msm.list_projects` (with each project's
-  `development_version` and `last_released_version`),
-  `msm.get_project_information` (the settings and every version:
-  `currentDevelopmentVersion`, `lastReleasedVersion`, `releasedVersions`,
-  `deploymentScriptVersions`, and the gaps that keep `msm.deploy_schema` from
-  running, `missingDeploymentScripts` and `unreleasedDeploymentScripts`).
-  `msm.import_workbench_model` creates a new project from a MySQL Workbench
-  model (`.mwb`), with its EER diagrams.
-- **Sections:** `msm.get_section_sql_content`, `msm.set_section_sql_content`.
+- **Project:** `msm.create_project`, and `msm.get_project`, which reads one
+  `detail` and answers under its name:
+  - `project` (the default; `schema_project_path`): the settings and every
+    version: `currentDevelopmentVersion`, `lastReleasedVersion`,
+    `releasedVersions`, `deploymentScriptVersions`, and the gaps that keep
+    `msm.deploy_schema` from running, `missingDeploymentScripts` and
+    `unreleasedDeploymentScripts`.
+  - `projects` (no arguments): the project list, with each project's
+    `development_version` and `last_released_version`.
+  - `section` (`file_path`, `section_id`): the SQL of one section, `null`
+    where the file has no such section.
+- **Import:** `msm.import_schema`, by `source`:
+  - `live` (`connection_id`, `schema`, `target_path`): a new project from a
+    schema on a server. It starts a task: follow it with `task.get`, stop it
+    with `task.cancel`.
+  - `workbench` (`model_path`, `target_path`): a new project from a MySQL
+    Workbench model (`.mwb`), with its EER diagrams.
+  - `reference` (`connection_id`, `schema`, `schema_project_path`): stores
+    another schema's tables, sequences and views in the project as a stored
+    reference.
+  - With `dry_run=True`, `live` and `reference` import nothing and list the
+    schema's objects; they then take `connection_id` and `schema` only.
+- **Sections:** `msm.set_section_sql_content` writes one; read it with
+  `msm.get_project(detail="section")`.
 - **Objects and REST (section 180):** `msm.set_schema_statements` takes
   plain SQL, one statement per item: `CREATE` or `DROP` of a table, sequence,
   view, procedure, function, trigger or event, and of a REST service, schema,
@@ -258,16 +275,14 @@ An MCP server serves an agent these 18 `msm.*` tools:
   `msm.edit_schema_diagram` changes them, with `action` `create`, `layout`,
   `edit` (move, resize and restyle figures, notes, layers, connections, by
   ops against the diagram's `hash`), `set`, `rename` or `remove`.
-- **Versions:** `msm.set_development_version`; read them with
-  `msm.get_project_information`.
-- **Release:** `msm.prepare_release`, `msm.generate_deployment_script`.
-- **Need an open `db.connect` connection** (served only with the `db` group):
-  `msm.deploy_schema`, `msm.list_live_schema_objects`,
-  `msm.import_live_schema`, `msm.import_schema_reference`.
-  `msm.import_live_schema` starts a task: follow it
-  with `task.get`, stop it with `task.cancel`.
-  `msm.import_schema_reference` stores another schema's tables, sequences and
-  views in the project as a stored reference. `msm.compare_schema` compares
+- **Versions and releases:** `msm.run_release_action`, with a `version` and
+  an `action`: `set_version` (the development version), `prepare` (with
+  `next_version`; the release's snapshot and update script) or
+  `generate_script` (its deployment script). It answers with the `version`
+  and the `files` written.
+- **Need an open `db.connect` connection** (only where the server also serves
+  the `db` group): `msm.deploy_schema`, and `msm.import_schema` with the
+  sources `live` and `reference`. `msm.compare_schema` compares
   two versions of a schema and writes nothing: a schema on a server with what
   was deployed or with the project, two versions of the project (this pair
   needs no connection), or, with `reference=`, a referenced schema with the
@@ -293,9 +308,10 @@ and the tools keep the schema snapshot, the diagrams and the next update
 script in step.
 
 Every tool that reads the structure of the SQL — `msm.set_schema_statements`,
-`msm.edit_schema`, the diagram tools, the live-schema and Workbench imports
-and `msm.prepare_release` — needs the MariaDB SQL language server's binary
-`mariadb-lsp`, installed with the MariaDB Shell; without it the call fails.
+`msm.edit_schema`, the diagram tools, the live-schema and Workbench imports and
+`msm.run_release_action(action="prepare")` — needs the MariaDB SQL language
+server's binary `mariadb-lsp`, installed with the MariaDB Shell; without it the
+call fails.
 
 A request that begins with a line like `[MSM diagram "Orders" of
 /path/shop.msm.project; selected: orders, customers]` comes from the MariaDB

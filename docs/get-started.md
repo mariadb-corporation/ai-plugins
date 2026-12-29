@@ -236,14 +236,14 @@ Sandbox instances live under `~/.mariadb-shell/sandboxes/<port>/` on macOS and
 Linux, and `%USERPROFILE%\MariaDB\mariadb-shell\sandboxes\<port>\` on Windows.
 Five things to know:
 
-- **You do not need MariaDB Server installed.** `sandbox.deploy` looks for a
+- **You do not need MariaDB Server installed.** A deploy looks for a
   server in three places, in order: the `PATH`, then the versions it has already
   downloaded, then its published index — from which it fetches one, verifies its
   SHA-256 and unpacks it. A machine with a suitable server on `PATH` downloads
   nothing.
 - **You can ask for a specific version**, and leave levels off it: `11.8.9`,
   `11.8` or just `11`, each satisfied by the newest release below it.
-  `sandbox.list_available_versions` says what is on offer for your platform.
+  `sandbox.get_info` says what is on offer for your platform.
 - A connection to the sandbox is **registered with the MCP server automatically**,
   so the agent can connect to it without you running `mcp setup` again.
 - The sandbox is deployed **without TLS**, so command-line clients may need

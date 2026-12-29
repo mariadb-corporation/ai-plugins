@@ -31,8 +31,8 @@ It names the project folder (pass it as `schema_project_path`), the diagram
 `msm.edit_schema_diagram(action="edit")` takes them: tables, views and
 sequences by their object's name (`schema.name` for an object of a referenced
 schema). Without such a line, find the project with
-`msm.list_projects` and the diagram with `msm.get_schema_diagrams()`, and ask
-when more than one fits.
+`msm.get_project(detail="projects")` and the diagram with
+`msm.get_schema_diagrams()`, and ask when more than one fits.
 
 ## Schema diagrams
 

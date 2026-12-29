@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management-release
-description: "Prepare a MariaDB Schema Management (MSM) version release — snapshot the development script with msm.prepare_release, FILL the generated previous→new update script (table changes and drops in section 240, removed procedures/functions in 260, revoked privileges in 270) with the actual migration, and only then generate the deployment script with msm.generate_deployment_script. Use when cutting/preparing an MSM schema release or version, writing the release-to-release migration, or generating a deployment script. Read mariadb-schema-management first for the section model."
+description: "Prepare a MariaDB Schema Management (MSM) version release — snapshot the development script with msm.run_release_action(action=prepare), FILL the generated previous→new update script (table changes and drops in section 240, removed procedures/functions in 260, revoked privileges in 270) with the actual migration, and only then generate the deployment script with its action generate_script. Use when cutting/preparing an MSM schema release or version, writing the release-to-release migration, or generating a deployment script. Read mariadb-schema-management first for the section model."
 ---
 
 # MSM — Preparing a Version Release
@@ -12,15 +12,15 @@ See `mariadb-schema-management` for the section model. Assume MariaDB 11.8.
 **The order is mandatory:**
 
 ```text
-1. msm.prepare_release          → version snapshot (+ update script)
-2. FILL the update script       → sections 240 (+ 260, 270), check 280  ← do NOT skip
-3. msm.generate_deployment_script  ← only after step 2
+1. msm.run_release_action(action="prepare")          → version snapshot (+ update script)
+2. FILL the update script                            → sections 240 (+ 260, 270), check 280  ← do NOT skip
+3. msm.run_release_action(action="generate_script")  ← only after step 2
 ```
 
 ## 1. Prepare the release
 
 ```text
-msm.prepare_release(version="1.1.0", next_version="1.2.0")
+msm.run_release_action(action="prepare", version="1.1.0", next_version="1.2.0")
 ```
 
 This:
@@ -50,7 +50,7 @@ script.
 
 ## 2. FILL the update script — the step everyone forgets
 
-`prepare_release` only creates the update script; it does **not** know how to
+The action `prepare` only creates the update script; it does **not** know how to
 migrate data. Even where msm filled it, check it: it holds only the changes
 made through `msm.set_schema_statements`, never
 hand edits (base data, a changed sequence, an edit of section 140) or data
@@ -111,8 +111,9 @@ add the migration for every change made by hand, in the order the changes need.
   **Never `GRANT` in 270**: on an upgrade it runs before 170 creates a role that
   is new in this version, and the deployment fails with error 1133.
 - **Section 280 — removed REST endpoints; check what msm wrote.**
-  `msm.prepare_release` generates it (see above); review it alongside 240 and
-  270 and edit it only if it is wrong. Top level, like 180.
+  `msm.run_release_action(action="prepare")` generates it (see above); review
+  it alongside 240 and 270 and edit it only if it is wrong. Top level, like
+  180.
 - **Sections 230 / 290 — update helpers** (`msm_`-prefixed) if the migration
   needs temporary routines; drop them in 290, and put **nothing else** there.
   Every update script's 290 runs at the very end of every later deployment,
@@ -138,7 +139,7 @@ leave it empty.
 Only after the update script is filled:
 
 ```text
-msm.generate_deployment_script(version="1.1.0")
+msm.run_release_action(action="generate_script", version="1.1.0")
     → releases/deployment/<schema>_deployment_1.1.0.sql
 ```
 

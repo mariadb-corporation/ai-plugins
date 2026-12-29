@@ -13,7 +13,7 @@
 # along with this program; if not, write to the Free Software Foundation, Inc.,
 # 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
 
-"""Tier 2 — the connection `sandbox.deploy` registers, and `db.connect` on it.
+"""Tier 2 — the connection a sandbox deploy registers, and `db.connect` on it.
 
 This covers the one path an agent actually takes and that nothing else here
 exercised. Every other tier reaches the database with credentials it was already
@@ -26,7 +26,7 @@ promises — deploy an instance, then connect with no credentials at all.
 What makes that work is a chain of three things in the shell's ``mcp_plugin``,
 none of which is obvious from the outside:
 
-* ``sandbox.deploy`` calls ``config.store_connection("root@127.0.0.1:<port>",
+* The deploy calls ``config.store_connection("root@127.0.0.1:<port>",
   password)``, whose only effect is to write that password into the shell's
   secret store.
 * ``db.list_connections`` is *derived from those secrets* — it lists the URIs
@@ -75,7 +75,7 @@ def _tools(client) -> set:
 
 
 def test_deploy_registered_the_sandbox_connection(instance):
-    """`sandbox.deploy` must leave the instance in `db.list_connections`.
+    """A deploy must leave the instance in `db.list_connections`.
 
     Asserted through the MCP server rather than by reading the secret store, so
     this fails the same way an agent would experience it.
@@ -93,7 +93,7 @@ def test_deploy_registered_the_sandbox_connection(instance):
         f"{sandbox.tool_text(result)}"
     )
     assert uri in sandbox.tool_text(result), (
-        f"{uri!r} is not among the configured connections after sandbox.deploy, "
+        f"{uri!r} is not among the configured connections after the deploy, "
         f"so an agent would have to be told the password. Got: "
         f"{sandbox.tool_text(result)}"
     )
@@ -102,7 +102,7 @@ def test_deploy_registered_the_sandbox_connection(instance):
 def test_connect_opens_it_without_being_given_credentials(instance):
     """The point of the registration: `db.connect(uri)` and nothing else.
 
-    No password is passed here — if this passes, `sandbox.deploy` really did
+    No password is passed here — if this passes, the deploy really did
     leave a usable connection behind, which is what the README claims.
     """
     uri = sandbox.connection_uri(instance)

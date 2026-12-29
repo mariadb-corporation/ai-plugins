@@ -317,8 +317,8 @@ An unpacked package is used only when a version is asked for, so name one:
 </div>
 
 `11.8` or `11` picks the newest unpacked release in that series. Without a
-version, `sandbox.deploy` uses the `mariadbd` on `PATH`.
-`sandbox.list_available_versions` lists everything published for the platform,
+version, the deploy uses the `mariadbd` on `PATH`.
+`sandbox.get_info` (detail `available_versions`) lists everything published for the platform,
 unpacked or not — asking for a version that is not unpacked starts a download,
 which fails offline.
 

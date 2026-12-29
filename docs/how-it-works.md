@@ -132,17 +132,17 @@ instruction.
 ### Paths
 
 Every file-touching tool — `db.execute_sql_script` with a `file_path`, all of
-`msm.*`, `sandbox.deploy` with a `sandbox_dir` — is gated by an allowed-paths
+`msm.*`, `sandbox.*` with a `sandbox_dir` — is gated by an allowed-paths
 list. A path that is not on it falls back to an interactive confirmation.
 
 That fallback is why an unlisted path produces two different symptoms: for the
-`msm.*` tools the call **fails**, and for `sandbox.deploy` it **hangs**, because
+`msm.*` tools the call **fails**, and for `sandbox.run_action` it **hangs**, because
 a headless agent cannot answer the prompt. Both mean the same thing — add the
 directory with `mcp setup`.
 
 ### Connections a sandbox creates
 
-`sandbox.deploy` registers `root@127.0.0.1:<port>` with its password, so the
+A sandbox deploy registers `root@127.0.0.1:<port>` with its password, so the
 agent can connect to the instance it just made without you re-running setup.
 This is the one path by which a connection appears that you did not configure
 by hand — and it points only at a throwaway server on localhost that the same

@@ -198,7 +198,7 @@ def prepare_shell_config_home(root: Path, allowed: list[Path]) -> Path:
     dir yields "There is no object registered under name 'mcp'"; and the
     file-touching MCP tools reject paths outside ``allowedPaths``, falling back
     to an elicitation a headless CLI cannot answer — which fails `msm.*` calls
-    and hangs `sandbox.deploy`.
+    and hangs the sandbox deploy.
     """
     home = root / "shell_config_home"
     home.mkdir(parents=True, exist_ok=True)

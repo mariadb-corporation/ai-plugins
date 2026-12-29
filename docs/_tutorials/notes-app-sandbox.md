@@ -9,7 +9,7 @@ description: >-
 level: beginner
 duration: "20 min"
 area: getting-started
-tools: ["sandbox.deploy", "db.connect", "db.execute_sql_script", "db.list_objects"]
+tools: ["sandbox.run_action", "db.connect", "db.execute_sql_script", "db.list_objects"]
 skills: ["mariadb-schema-create-script", "mariadb-create-table"]
 path_label: "First Steps, Step 1 · Schema Lifecycle, Step 1"
 prerequisites:
@@ -106,11 +106,11 @@ That is everything you type. What the agent runs in response is the call below �
 shown so you can recognise it going past:
 
 ```text
-sandbox.deploy(port=3310, password="…", ssl=False)
+sandbox.run_action(action="deploy", port=3310)
 ```
 
 A port is all you have to give. You do not need to invent a root password — the
-agent sets one and hands it to the MCP server with the connection, so nothing
+MCP server sets a random one and stores it with the connection, so nothing
 downstream ever asks you for it.
 
 Three things happen that are worth knowing about:
@@ -124,7 +124,7 @@ Three things happen that are worth knowing about:
 - The connection `root@127.0.0.1:3310` is **registered with the MCP server
   automatically**, password and all. You do not have to re-run `mcp setup` to
   let the agent connect to it.
-- TLS is off (`ssl: False`), which is why a command-line client may need
+- TLS is off (`ssl` defaults to `False`), which is why a command-line client may need
   `--skip-ssl` later. Turning it on requires `openssl` on the machine.
 
 ### When you do want to choose the password
@@ -139,7 +139,7 @@ agent — a command-line client, a GUI, an application you are pointing at it:
 The same call the agent made before, now carrying the password you chose:
 
 ```text
-sandbox.deploy(port=3310, password="demo-pw", ssl=False)
+sandbox.run_action(action="deploy", port=3310, password="demo-pw")
 ```
 
 The rest of this tutorial works either way; the later steps go through the agent,
@@ -219,8 +219,8 @@ The sandbox is a real server process. Stop it and delete it when you are done:
 Which the agent carries out as two calls, in this order:
 
 ```text
-sandbox.stop(port=3310, password="…")
-sandbox.delete(port=3310)
+sandbox.run_action(action="stop", port=3310)
+sandbox.run_action(action="delete", port=3310)
 ```
 
 A sandbox cannot be deleted while it is running, so the stop has to land first.

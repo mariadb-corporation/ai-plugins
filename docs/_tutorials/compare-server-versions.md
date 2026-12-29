@@ -9,7 +9,7 @@ description: >-
 level: intermediate
 duration: "35 min"
 area: sandbox
-tools: ["sandbox.list_available_versions", "sandbox.deploy", "db.connect", "db.execute_sql_script", "db.get_object_details", "sandbox.kill", "sandbox.delete"]
+tools: ["sandbox.get_info", "sandbox.run_action", "db.connect", "db.execute_sql_script", "db.get_object_details"]
 skills: ["mariadb-features", "mariadb-create-table", "mariadb-schema-create-script"]
 path_label: "Operate and Optimize, Step 4"
 prerequisites:
@@ -38,7 +38,7 @@ newest 11.8 on port 3311 and one on the newest 12.3 on port 3312, run
 That question becomes a tool call the agent makes on your behalf:
 
 ```text
-sandbox.list_available_versions()
+sandbox.get_info(detail="available_versions")
   → 11.8.9, 12.3.3
 ```
 
@@ -78,11 +78,9 @@ order doing its job, not a fault.
 </div>
 
 <div class="callout callout--warn" markdown="1">
-**A downloaded server cannot be shut down gracefully.** The graceful path needs
-the server binary on the `PATH`, and a downloaded one is not there — so the
-agent has to force these instances down instead. It handles that on its own; the
-thing that matters for your prompt is to ask for the cleanup in a way that
-tolerates it, which the teardown prompt below does.
+**A downloaded server is not on the `PATH`.** Stopping it works as usual, but
+starting it again needs the path of its binary, which the deploy message names.
+The agent handles that on its own.
 </div>
 
 ## Confirm you got what you asked for
@@ -97,8 +95,8 @@ comparing what the servers say rather than what we asked for.*
 This is what the agent will execute:
 
 ```text
-sandbox.version(port=3311)   → 11.8.9
-sandbox.version(port=3312)   → 12.3.3
+db.execute_sql(connection_id="…", sql="SELECT VERSION()")   → 11.8.9-MariaDB   (port 3311)
+db.execute_sql(connection_id="…", sql="SELECT VERSION()")   → 12.3.3-MariaDB   (port 3312)
 ```
 
 ## Run the same script on both
@@ -183,15 +181,14 @@ done instantly has grown release by release, so an `ALTER` that is instant on
 *Stop and delete both sandboxes, even if one of them fails.*
 </div>
 
-"Even if one of them fails" is doing real work in that sentence. At least one of
-these servers was probably downloaded rather than found on the `PATH`, so it has
-to be forced down rather than stopped gracefully — and a sandbox cannot be
-deleted while it is still running. Phrasing the teardown so a failure does not
+"Even if one of them fails" is doing real work in that sentence. A sandbox cannot
+be deleted while it is still running, so one that will not stop gracefully has to
+be forced down first. Phrasing the teardown so a failure does not
 abandon the second instance is the difference between a clean machine and two
 orphans.
 
-The **downloaded server packages are deliberately not removed** by
-`sandbox.delete`. They live one directory per version under
+The **downloaded server packages are deliberately not removed**
+with the sandbox. They live one directory per version under
 `~/.local/share/mariadb-sandbox-server/`, and keeping them is the point: the next
 deploy on that version is instant. Delete those directories by hand if you want
 the space back.

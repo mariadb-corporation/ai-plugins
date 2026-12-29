@@ -18,12 +18,13 @@ The deployment script for the target version must already exist
 prepared, its update script filled, and the deployment script generated — see
 `mariadb-schema-management-release`.
 
-**Check the project first** with `msm.get_project_information`. Besides the
-settings it returns the versions, as `"x.y.z"`, oldest first:
+**Check the project first** with `msm.get_project`. Besides the
+settings it returns, under `project`, the versions as `"x.y.z"`, oldest first:
 
 - `releasedVersions` and `deploymentScriptVersions` (what is deployable);
 - `missingDeploymentScripts`: released versions without a deployment script.
-  Generate each with `msm.generate_deployment_script(version="x.y.z")` before
+  Generate each with
+  `msm.run_release_action(action="generate_script", version="x.y.z")` before
   deploying;
 - `unreleasedDeploymentScripts`: deployment scripts of no release. Don't
   delete or change them yourself: tell the user which versions they are and
@@ -76,7 +77,7 @@ with a clear `SIGNAL` error when it cannot safely proceed:
   `backup=True`, a failed upgrade leaves the schema in that state;
 - the current version has no update path in this deployment script.
 
-`msm.get_project_information` (`lastReleasedVersion`, `releasedVersions`,
+`msm.get_project` (`lastReleasedVersion`, `releasedVersions`,
 `deploymentScriptVersions`, the two gap lists) reads the project folder, not
 the server. To see what a server has, query the view through the connection:
 ``db.execute_sql(connection_id=conn, sql="SELECT * FROM `<schema>`.`msm_schema_version`")``.
@@ -97,7 +98,7 @@ schema (a linked project with its own `msm.deploy_schema`), then deploy
 again.
 
 - Left out, the project's `checkReferences` setting decides (false where
-  unset; `msm.get_project_information` shows it). An agent can't change that
+  unset; `msm.get_project` shows it). An agent can't change that
   setting: pass `check_references` on each deployment instead. A user who
   wants another default sets it in the MariaDB extension (Edit MSM Project,
   Referenced Schemas, Check Referenced Schemas Before Deploying; an older
@@ -140,7 +141,7 @@ the check needs `mariadb-lsp`.
   counts texts the server keeps in its own form (view `SELECT`s, `CHECK` and generated-column expressions) where msm
   can't tell a rewrite from a change. Mention it; it is not drift.
 - Left out, the project's `checkDrift` setting decides (false where unset;
-  `msm.get_project_information` shows it). An agent can't change that
+  `msm.get_project` shows it). An agent can't change that
   setting: pass `check_drift` on each deployment instead. Suggest that a team
   turns it on in the MariaDB extension (Edit MSM Project, Project, Check for
   Drift Before an Upgrade; an older extension lacks it).
@@ -185,7 +186,7 @@ install is unaffected.
   off by default), `maxLockedBytes` (largest table for a step that blocks
   writes; default no limit), `lockWait` (seconds per attempt, default 5),
   `maxRetries` (default 10), and `tables: {<table>: {the same keys}}`. Read
-  the project's setting with `msm.get_project_information`; it is changed in
+  the project's setting with `msm.get_project`; it is changed in
   the MariaDB extension (an agent sets limits per deployment instead).
 - **Per deployment:** `online_alter=` takes the same keys. The most specific
   value wins, and the deployment's over the project's at the same level, so

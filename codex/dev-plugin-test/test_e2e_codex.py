@@ -24,7 +24,7 @@ alone (`pytest -k step3`). The steps:
 
   1. `notes-app.sql` is written and opens with the *Start Block* mandated by the
      `mariadb-schema-create-script` skill → the plugin's skills reached the model.
-  2. A MariaDB sandbox is reachable          → the MCP `sandbox.deploy` tool ran.
+  2. A MariaDB sandbox is reachable          → the MCP `sandbox.run_action` tool ran.
   3. The `notes-app` schema exists in it     → SQL ran through the MCP server.
   4. `notes-app-rest.sql` carries the REST DDL for `/notesApp` → the
      `mariadb-rest-service-create` skill was loaded and followed.
@@ -178,9 +178,9 @@ def _rest_metadata(port: int) -> dict | None:
 def _teardown_sandbox(port: int, password: str) -> None:
     """Best-effort: stop then drop the sandbox with real MCP calls.
 
-    `sandbox.delete` refuses to remove a *running* instance, so it is stopped
-    first — gracefully via `sandbox.stop` (which needs the root password), and
-    forcibly via `sandbox.kill` when that fails. Never raises: teardown must not
+    The action delete refuses to remove a *running* instance, so it is stopped
+    first — gracefully via the action stop (which needs the root password), and
+    forcibly via the action kill when that fails. Never raises: teardown must not
     mask the test result, and it runs even when the model run timed out with the
     sandbox already up.
     """
@@ -189,15 +189,15 @@ def _teardown_sandbox(port: int, password: str) -> None:
 
     try:
         with MCPStdioClient([str(codex_cli.LAUNCHER)], env=dict(os.environ), timeout=60) as client:
-            stop = client.call_tool("sandbox.stop", {"port": port, "password": password})
+            stop = client.call_tool("sandbox.run_action", {"action": "stop", "port": port, "password": password})
             if _errored(stop):
-                print(f"sandbox.stop errored ({stop}); forcing sandbox.kill")
-                client.call_tool("sandbox.kill", {"port": port})
-            result = client.call_tool("sandbox.delete", {"port": port})
+                print(f"sandbox stop errored ({stop}); forcing a kill")
+                client.call_tool("sandbox.run_action", {"action": "kill", "port": port})
+            result = client.call_tool("sandbox.run_action", {"action": "delete", "port": port})
             if _errored(result):
-                client.call_tool("sandbox.kill", {"port": port})
-                result = client.call_tool("sandbox.delete", {"port": port})
-            print(f"sandbox.delete via MCP -> {result}")
+                client.call_tool("sandbox.run_action", {"action": "kill", "port": port})
+                result = client.call_tool("sandbox.run_action", {"action": "delete", "port": port})
+            print(f"sandbox delete via MCP -> {result}")
     except Exception as exc:
         print(f"sandbox teardown via MCP failed: {exc}")
 

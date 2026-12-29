@@ -26,7 +26,7 @@ Two details make this work headlessly:
 
 * **The shell's user config home is isolated** — a temp dir handed to the server
   via MYSQLSH_USER_CONFIG_HOME. It gives us a settings.json we own (see below)
-  and a throwaway secret store for the connection `sandbox.deploy` registers, so
+  and a throwaway secret store for the connection a deploy registers, so
   the run never touches the developer's real `~/.mariadb-shell`. The shell loads
   its plugins from that config home, so whatever plugins the real one has are
   symlinked into ours — without them the server has no `mcp` object at all.
@@ -37,7 +37,7 @@ Two details make this work headlessly:
   temp sandbox dir before starting the server.
 
 An absent toolchain (no mariadb-shell, no server binary, an MCP server without
-the sandbox tools) raises :class:`SandboxUnavailable` and the db tier skips. A
+`sandbox.run_action`) raises :class:`SandboxUnavailable` and the db tier skips. A
 deploy that *should* have worked and didn't is an error, not a skip.
 """
 
@@ -195,7 +195,7 @@ def _failed(result: dict | None) -> bool:
 def mcp_client(instance: SandboxInstance, timeout: float = TOOL_TIMEOUT):
     """An MCP client on the *same* shell config home the instance was deployed with.
 
-    Which config home is used is not incidental here. `sandbox.deploy` registers
+    Which config home is used is not incidental here. A deploy registers
     the instance as a configured connection by storing its password in the
     shell's secret store, and `db.list_connections` is derived from those
     secrets — so a client started against a different config home sees no
@@ -222,7 +222,7 @@ def tool_text(result: dict | None) -> str:
 
 
 def connection_uri(instance: SandboxInstance) -> str:
-    """The URI `sandbox.deploy` registers for an instance.
+    """The URI a deploy registers for an instance.
 
     Mirrors `_sandbox_connection_uri` in the shell's mcp_plugin: bare
     ``user@host:port``, with no scheme. A ``mariadb://`` prefix does not match
@@ -272,9 +272,9 @@ def deployed_sandbox(password: str = SANDBOX_PASSWORD):
         try:
             with _client(shell, env, TOOL_TIMEOUT) as client:
                 tools = {tool.get("name") for tool in client.list_tools()}
-                if "sandbox.deploy" not in tools:
+                if "sandbox.run_action" not in tools:
                     raise SandboxUnavailable(
-                        "the mariadb-shell MCP server exposes no sandbox tools"
+                        "the mariadb-shell MCP server has no sandbox.run_action tool"
                     )
         except MCPStdioError as exc:
             # The server didn't even come up — most often a shell whose config
@@ -282,6 +282,7 @@ def deployed_sandbox(password: str = SANDBOX_PASSWORD):
             raise SandboxUnavailable(f"cannot start the mariadb-shell MCP server: {exc}")
 
         arguments = {
+            "action": "deploy",
             "port": port,
             "sandbox_dir": str(sandbox_dir),
             "password": password,
@@ -294,10 +295,10 @@ def deployed_sandbox(password: str = SANDBOX_PASSWORD):
             arguments["mariadbd_path"] = mariadbd
 
         with _client(shell, env, DEPLOY_TIMEOUT) as client:
-            result = client.call_tool("sandbox.deploy", arguments)
+            result = client.call_tool("sandbox.run_action", arguments)
         if _failed(result):
             raise RuntimeError(
-                f"sandbox.deploy failed on port {port}: {_payload_text(result)}"
+                f"deploying the sandbox failed on port {port}: {_payload_text(result)}"
             )
         deployed = True
 
@@ -315,8 +316,9 @@ def _destroy(shell: str, env: dict, instance: SandboxInstance) -> None:
     try:
         with _client(shell, env, TOOL_TIMEOUT) as client:
             result = client.call_tool(
-                "sandbox.stop",
+                "sandbox.run_action",
                 {
+                    "action": "stop",
                     "port": instance.port,
                     "sandbox_dir": str(instance.sandbox_dir),
                     "password": instance.password,
@@ -326,12 +328,20 @@ def _destroy(shell: str, env: dict, instance: SandboxInstance) -> None:
             if not stopped:
                 # delete refuses a running instance, so force it down first.
                 client.call_tool(
-                    "sandbox.kill",
-                    {"port": instance.port, "sandbox_dir": str(instance.sandbox_dir)},
+                    "sandbox.run_action",
+                    {
+                        "action": "kill",
+                        "port": instance.port,
+                        "sandbox_dir": str(instance.sandbox_dir),
+                    },
                 )
             client.call_tool(
-                "sandbox.delete",
-                {"port": instance.port, "sandbox_dir": str(instance.sandbox_dir)},
+                "sandbox.run_action",
+                {
+                    "action": "delete",
+                    "port": instance.port,
+                    "sandbox_dir": str(instance.sandbox_dir),
+                },
             )
     except Exception:  # noqa: BLE001 - teardown is best effort
         pass

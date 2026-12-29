@@ -58,7 +58,7 @@ rem                             one. Set to 1 to go straight for a prerelease, o
 rem                             to 0 to refuse one entirely.
 rem   MARIADB_SHELL_REPO        Passed through: owner/repo to install from.
 rem   MARIADB_RESTD_VERSION     Passed on to the MCP server: the lowest
-rem                             mariadb-restd its restd.configure_restd accepts
+rem                             mariadb-restd its restd.run_action accepts
 rem                             when the agent names none (default below).
 rem   MARIADB_SHELL_TOKEN       Token for a private repository. GH_TOKEN and
 rem                             GITHUB_TOKEN are consulted too, then

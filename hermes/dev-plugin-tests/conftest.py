@@ -62,7 +62,7 @@ def mariadb_sandbox():
     Split out from :func:`mariadb_server` so that one deploy serves both: tests
     that only need a connection take ``mariadb_server``, while tests that need
     the instance itself — its port, or the shell config home whose secret store
-    holds the connection `sandbox.deploy` registered — take this.
+    holds the connection the deploy registered — take this.
 
     Yields:
         A ``lib.sandbox.SandboxInstance``, or None when ``MARIADB_*`` named a

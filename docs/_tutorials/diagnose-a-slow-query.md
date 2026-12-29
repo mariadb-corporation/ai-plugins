@@ -9,7 +9,7 @@ description: >-
 level: intermediate
 duration: "30 min"
 area: performance
-tools: ["db.connect", "db.execute_sql", "db.get_object_details", "sandbox.deploy"]
+tools: ["db.connect", "db.execute_sql", "db.get_object_details", "sandbox.run_action"]
 skills: ["mariadb-explain", "mariadb-query-optimization", "mariadb-create-index"]
 path_label: "Operate and Optimize, Step 3"
 prerequisites:

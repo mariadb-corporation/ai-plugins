@@ -4,6 +4,19 @@ All notable changes to the MariaDB Hermes Agent plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Needs the MariaDB Shell release after 26.12.2**, whose MCP server merges its
+  tools into fewer ones, without keeping the old names:
+  `sandbox.run_action` and `sandbox.get_info`, `util.dump` and `util.copy`,
+  `msm.get_project`, `msm.run_release_action` and `msm.import_schema`,
+  `restd.get_status` and `restd.run_action`, `dba.get_vendor_info` and
+  `dba.change_vendor_object`. The functions of MariaDB Shell itself keep their
+  names.
+- The MSM skills, and `mariadb-rest-service-show`, teach the merged `msm.*` tools.
+
 ## [26.12.2] - 2026-12-25
 
 ### Changed

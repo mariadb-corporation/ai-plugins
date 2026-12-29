@@ -9,7 +9,7 @@ description: >-
 level: intermediate
 duration: "60 min"
 area: schema-management
-tools: ["msm.create_project", "msm.get_section_sql_content", "msm.set_section_sql_content", "msm.prepare_release", "msm.generate_deployment_script", "msm.deploy_schema"]
+tools: ["msm.create_project", "msm.get_project", "msm.set_section_sql_content", "msm.run_release_action", "msm.deploy_schema"]
 skills: ["mariadb-schema-management", "mariadb-schema-management-create", "mariadb-schema-management-release", "mariadb-schema-management-deploy"]
 path_label: "Schema Lifecycle, Step 2"
 prerequisites:
@@ -189,7 +189,7 @@ a live server carrying a version number it can be upgraded from.
 
 The distinction to hold onto: **the development script is where you work, the
 release is a snapshot, the deployment script is the artifact.** You edit the
-first, `prepare_release` makes the second, `generate_deployment_script` makes the
+first, preparing the release makes the second, generating the script makes the
 third, and you edit the third never.
 
 **Where to go next**
