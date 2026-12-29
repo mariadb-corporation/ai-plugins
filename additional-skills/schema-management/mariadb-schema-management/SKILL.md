@@ -232,7 +232,12 @@ script, sections **140, 240, 170, 270** become the *body of a stored procedure*
 
 An MCP server serves an agent these 11 `msm.*` tools. Where a tool has an
 `action`, `detail` or `source`, it takes only that choice's arguments and
-refuses the others by name:
+refuses the others by name.
+
+**Pass `schema_project_path`** to every tool that works on a project, also
+where an example leaves it out. Without it a tool takes the MCP server's
+working directory, never the project of the previous call or of the shell's
+`msm.cd`. The path must lie within the allowed paths either way.
 
 - **Project:** `msm.create_project`, and `msm.get_project`, which reads one
   `detail` and answers under its name:

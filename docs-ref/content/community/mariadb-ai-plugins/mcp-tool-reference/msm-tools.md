@@ -115,7 +115,7 @@ The `reference` source stores the tables, sequences, and views of another schema
 | `connection_id` | A connection ID returned by `db.connect`. |
 | `schema` | The schema on the server. The project's own schema and a schema that the project links to another project are refused. |
 | `objects` | Optional. The objects to store, as `{tables, sequences, views: [names]}`. A kind that is left out stores none. Default: the objects that the reference holds already, or for a new reference, every table and sequence. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+| `schema_project_path` | The path of the schema project directory. Default: the MCP server's working directory. Must be in an allowed path. |
 
 The result has the `schema`, the reference's `file`, `dependency_added`, the numbers of `tables`, `sequences`, and `views` stored, the `files` written, and any `warnings`.
 
@@ -126,7 +126,7 @@ Returns the project's settings and versions, the project list, or one section of
 | Argument | Description |
 | --- | --- |
 | `detail` | What to read: `project` (default), `projects`, or `section`. The result holds the answer under this name. |
-| `schema_project_path` | For `project`. The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+| `schema_project_path` | For `project`. The path of the schema project directory. Default: the MCP server's working directory. Must be in an allowed path. |
 | `file_path` | For `section`, required. The script file. |
 | `section_id` | For `section`, required. The section number, such as `140`. |
 
@@ -178,7 +178,7 @@ Puts plain SQL statements into the project, in the section and the form that eac
 | `expect` | Optional. One `{kind, name, table, schema}` entry or `null` for each statement, with `table` for a trigger and `schema` for an object of a stored reference. A `CREATE` of a schema object that creates another object is refused before anything is written. |
 | `replaces` | Optional. The REST object that the one `CREATE` of a REST object renames, as `{"kind": "object", "service": ..., "schema": ..., "object": ...}`. A service or schema can't be renamed this way. |
 | `base_hash` | Optional. The `source_hash` of the schema snapshot that the caller knows. The call is refused if the snapshot was made again since. Omit it to work on the project as it is. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+| `schema_project_path` | The path of the schema project directory. Default: the MCP server's working directory. Must be in an allowed path. |
 
 The tool works as follows:
 
@@ -207,7 +207,7 @@ Changes schema objects by structured edits instead of SQL. It is the shorter way
 | --- | --- |
 | `edits` | The edits, applied in order, each an object with its `op` and members. A later edit uses the names that an earlier one gave. |
 | `base_hash` | The `source_hash` of the schema snapshot that the edits were made against, which the summary of `msm.get_schema_diagrams` returns as `schema_definition.source_hash`. The call is refused if the snapshot was made again since: read it again and redo the edits. With `schema`, the `source_hash` of that schema's entry in the snapshot's `referenced_schemas`. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+| `schema_project_path` | The path of the schema project directory. Default: the MCP server's working directory. Must be in an allowed path. |
 | `schema` | Optional. A schema that the project refers to as a stored reference, whose tables, sequences, and views the edits change in `development/references/<schema>.sql`. Default: the project's own schema. |
 
 With `schema`, no migration is kept, edits of routines, triggers, and events are refused, and a foreign key from the reference into a third schema is refused. A table or column that one of the project's own foreign keys references isn't renamed or dropped. A schema that the project links to another project is refused with that project's path. Without `schema`, a foreign key that an edit adds into another schema needs that schema in `schemaDependencies`.
@@ -302,7 +302,7 @@ Sets the development version, prepares a release, or generates its deployment sc
 | --- | --- |
 | `action` | `set_version`, `prepare`, or `generate_script`. |
 | `version` | The version that the action is about, as `major.minor.patch`: the new development version, or the version to release or to generate the script for. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+| `schema_project_path` | The path of the schema project directory. Default: the MCP server's working directory. Must be in an allowed path. |
 | `next_version` | For `prepare`, required. The next development version. |
 | `allow_to_stay_on_same_version` | For `prepare`. Whether to allow the development to stay on the same version. Default: `False`. |
 | `overwrite_existing` | For `prepare` and `generate_script`. Whether to replace existing files. Default: `False`. |
@@ -325,7 +325,7 @@ Deploys a schema version to a server. If the schema exists, it is upgraded to th
 | --- | --- |
 | `connection_id` | A connection ID returned by `db.connect`. |
 | `version` | Optional. The version to deploy. Default: the latest version that has a deployment script. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+| `schema_project_path` | The path of the schema project directory. Default: the MCP server's working directory. Must be in an allowed path. |
 | `backup` | Whether to dump an existing schema before the upgrade, so it can be restored if the upgrade fails. Default: `False`. |
 | `backup_directory` | Where to write the backup. |
 | `online_alter` | Optional. The online `ALTER TABLE` limits for this deployment, which take precedence over the project's `onlineAlter` setting. The keys are `enabled`, `maxRebuildBytes`, `galeraMaxBytes`, `nboLock`, `maxLockedBytes`, `lockWait`, `maxRetries`, and `tables`. |
@@ -370,7 +370,7 @@ Compares two versions of a schema and writes nothing, on the server or in the pr
 | `schema` | The schema on the server. Required with `connection_id`. |
 | `expected` | What the schema should be: `deployed` (default), the catalog that the deployment left in the schema; `release`, the released version that the server's schema has; `development`, the project's development snapshot; `previous`, the last release before the development version; or a release's version, `"x.y.z"`. |
 | `actual` | What the schema is: `live` (default), the schema on the server; `development`; or a release's version, `"x.y.z"`. |
-| `schema_project_path` | The path of the schema project directory, required where a side isn't `deployed` or `live`. Default: the working directory. |
+| `schema_project_path` | The path of the schema project directory, required where a side isn't `deployed` or `live`. Default: the MCP server's working directory. |
 | `substitutions` | Optional. Where a version of the project is compared with `live` or `deployed`, the values that the schema was deployed with for the project's substitutions, as `msm.deploy_schema` takes them. |
 | `objects` | Optional. Only these objects, on both sides, as `{tables, views, procedures, functions, triggers, events, sequences: [names]}`. The result then has `partial` set to `true`. |
 | `reference` | Optional. A name in the project's `schemaDependencies`. The tool then compares that referenced schema's development state with the schema of that name on the server. `expected` must be `development` and `actual` must be `live`, which are the defaults with `reference`. `schema` defaults to the reference's name, and `substitutions` is refused. |
@@ -401,7 +401,7 @@ Lists the MSM extensions that the server serves. The tool is read only.
 
 | Argument | Description |
 | --- | --- |
-| `schema_project_path` | The path of the schema project directory, for each extension's last run there. Default: the working directory. |
+| `schema_project_path` | The path of the schema project directory, for each extension's last run there. Default: the MCP server's working directory. Outside a project, the extensions are listed without their last runs. |
 | `target` | Optional. Only the extensions offered for this target: `project`, `schema`, `table`, `view`, `procedure`, `function`, `trigger`, `event`, `sequence`, or `diagram`. |
 
 The result has `extensions` and `problems`. Each extension has its id (`extension`), `caption`, `description`, `icon`, `targets`, the `objects` (kinds) or the single `object` it works on, `diagram` (`{}` for an extension that works on a diagram), its `parameters` (`name`, `type`, `required`, `default`, `description`, `caption`, `choices`, and `input`, which is `directory` for a folder), its `last_run` in the project, and `stale`, which is `true` when the development script changed since that run. `problems` says why a plugin function with an MSM definition isn't offered.
@@ -413,10 +413,10 @@ Runs an MSM extension on a schema project. Its arguments are stored as the exten
 | Argument | Description |
 | --- | --- |
 | `extension` | The extension's id, such as `msmCoreExt.generateAuditLogTriggers`. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. |
+| `schema_project_path` | The path of the schema project directory. Default: the MCP server's working directory. Must be in an allowed path. |
 | `objects` | Optional. For an extension that works on a selection, the names by kind, such as `{"tables": ["orders"]}`. Default: the extension's own default. |
 | `object` | For an extension that works on one object: `{kind, name}`, and `table` for a trigger. |
-| `options` | Optional. The extension's other parameters, by name. A folder parameter (`input` is `directory`) can be relative: it's taken from the project directory, and `~` is expanded. |
+| `options` | Optional. The extension's other parameters, by name. A folder parameter (`input` is `directory`) can be relative: it's taken from the project directory, and `~` is expanded. It must be in an allowed path. |
 | `diagram` | For an extension that works on a diagram: `{name, figures}`, the diagram and the IDs of the figures meant. The extension also gets the objects that those figures show. An ID that the diagram doesn't have is left out, with a warning. |
 
 The result has the `extension`, a `message`, the `files` written (including any file the extension writes outside the project), `warnings`, `diagrams` (the diagrams that the extension changed), and `result`, which is what the extension returned beyond these.
