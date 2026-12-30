@@ -83,7 +83,7 @@ The `live` source creates a schema project from a schema on a server. The develo
 | `objects` | Optional. The objects to import, as `{tables, views, procedures, functions, triggers, events, sequences: [names]}`. A kind that is left out imports none. Default: all objects. |
 | `folder`, `caption`, `color` | Optional. As for `msm.create_project`. |
 
-The import runs as a background task and returns a `task_id`. Follow it with `task.get` and stop it with `task.cancel`. A cancelled import leaves no project behind.
+The import runs as a background task and returns a `task_id`. Follow it with `task.get` and stop it with `task.cancel`. A canceled import leaves no project behind.
 
 ### Import a MySQL Workbench Model
 
@@ -243,7 +243,7 @@ The `action` argument of `msm.edit_schema_diagram` takes these values:
 
 The `set` and `edit` actions take `base_hash`, the diagram's `hash` from `msm.get_schema_diagrams` or from the last answer. If the stored diagram has another hash, because someone changed it since, the call is refused with "The diagram `X` changed since the version the change was made against": read it again and redo the change. Without `base_hash`, the change applies to the diagram as stored.
 
-The `referenced` argument of `create` and `layout` names the tables, views, and sequences of referenced schemas to show, by schema, such as `{"sakila": ["film", "language"]}`. These objects are shown only when named. Their figures are grey and labelled `schema.name`, such as `sakila.film`. A foreign key from the project's table into one of them gets a connection, as does a foreign key between two of them. A schema that the project doesn't refer to, or a name that its objects lack, is refused before anything is written.
+The `referenced` argument of `create` and `layout` names the tables, views, and sequences of referenced schemas to show, by schema, such as `{"sakila": ["film", "language"]}`. These objects are shown only when named. Their figures are gray and labeled `schema.name`, such as `sakila.film`. A foreign key from the project's table into one of them gets a connection, as does a foreign key between two of them. A schema that the project doesn't refer to, or a name that its objects lack, is refused before anything is written.
 
 ### Diagram Edits
 
@@ -391,7 +391,7 @@ MSM ships these extensions in the `msmCoreExt` collection:
 | --- | --- |
 | `msmCoreExt.generateAuditLogTriggers` | Writes triggers that log every change of the selected tables into an `audit_log` table, and creates that table if the schema has none. |
 | `msmCoreExt.exportSchemaOverview` | Writes an overview of the schema, in Markdown or as an interactive HTML page, into the folder given as `directory`. It includes each object's comments and its SQL. It changes nothing in the project. |
-| `msmCoreExt.colorFigures` | Gives the figures selected on a diagram the colour `color` (`#RRGGBB`). |
+| `msmCoreExt.colorFigures` | Gives the figures selected on a diagram the color `color` (`#RRGGBB`). |
 
 The MCP server that the MariaDB VS Code extension starts (`--gui`) serves every installed extension. Any other server serves only the extensions that the user allows with `mcp setup --msmExtensions=<id>[,<id>...]`, and offers the two tools only when at least one is allowed. The server reads the list when it starts.
 

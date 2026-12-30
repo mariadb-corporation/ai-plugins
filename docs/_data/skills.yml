@@ -3,7 +3,7 @@
 # Source: claude/{dev,sql}-plugin/skills/.skills-manifest.json
 - id: granular-statements
   title: "SQL statements"
-  description: "One skill per statement, each covering the MariaDB-specific syntax and behaviour that a generic SQL answer gets wrong — online DDL algorithms on ALTER TABLE, atomic CREATE OR REPLACE, RETURNING on INSERT, IGNORED indexes, and so on."
+  description: "One skill per statement, each covering the MariaDB-specific syntax and behavior that a generic SQL answer gets wrong — online DDL algorithms on ALTER TABLE, atomic CREATE OR REPLACE, RETURNING on INSERT, IGNORED indexes, and so on."
   skills:
     - name: mariadb-create-table
       sql: true
@@ -105,7 +105,7 @@
       sql: false
 - id: granular-connectors
   title: "Connectors"
-  description: "Two skills per connector: installing and configuring it, and writing application code against it. Placeholder styles, autocommit defaults, prepared-statement behaviour and pooling all differ per connector, and are the usual source of bugs."
+  description: "Two skills per connector: installing and configuring it, and writing application code against it. Placeholder styles, autocommit defaults, prepared-statement behavior and pooling all differ per connector, and are the usual source of bugs."
   skills:
     - name: mariadb-connector-python-install
       sql: false

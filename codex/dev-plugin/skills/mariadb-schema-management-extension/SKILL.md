@@ -25,7 +25,7 @@ them as models:
   the schema into a folder outside the project: the model for an extension
   that only reads the project (a `directory` parameter, `get_object_sql`,
   `wrote`).
-- `msmCoreExt.colorFigures` colours the figures selected on a diagram: the
+- `msmCoreExt.colorFigures` colors the figures selected on a diagram: the
   model for the `diagram` target.
 
 Extensions need MariaDB Shell 26.12.2 or later, the first whose
@@ -164,7 +164,7 @@ def add_history_tables(schema_project_path, objects=None, suffix="_history"):
   the last run keeps it as typed.
 - `targets`: where the wizard offers it: `project`, `schema`, an object
   kind (`table`, `view`, ...), or `diagram`. An extension with a table selection should
-  list `table` too: the wizard then pre-selects the table the user clicked.
+  list `table` too: the wizard then preselects the table the user clicked.
 - `caption`: the name in the list (the docstring's first line by default);
   `icon`: a codicon name.
 - Return a dict: `message` (one line), `warnings` (a list of texts), anything

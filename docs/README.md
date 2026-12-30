@@ -156,10 +156,10 @@ and read from Liquid, so a change is a single edit.
 
 The stylesheet is a small token system in
 [`assets/css/style.css`](assets/css/style.css) — `--ch-*` custom properties for
-colour, spacing, radius and shadow, redefined once under
-`html[data-theme="dark"]`. The colours are mariadb.org's (its
+color, spacing, radius and shadow, redefined once under
+`html[data-theme="dark"]`. The colors are mariadb.org's (its
 twentytwentyfive-child theme, light and dark), the font its Manrope, and the
-header and footer follow its layout. Nothing else in the file hardcodes a colour,
+header and footer follow its layout. Nothing else in the file hardcodes a color,
 so a palette change is confined to the two token blocks at the top.
 
 Two things worth knowing before editing:

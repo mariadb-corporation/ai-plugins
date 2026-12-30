@@ -18,7 +18,7 @@
 How pi has to be wired differs from Claude Code and Codex in ways that are worth
 stating, because each one is a way the tier can silently test nothing:
 
-* **A project-local install, honoured only with ``--approve``.** ``pi install -l``
+* **A project-local install, honored only with ``--approve``.** ``pi install -l``
   writes the package into ``.pi/settings.json`` in the current directory, which
   keeps a run hermetic — nothing lands in the user's own pi configuration. But pi
   ignores project-local files unless the run passes ``-a``/``--approve``, so

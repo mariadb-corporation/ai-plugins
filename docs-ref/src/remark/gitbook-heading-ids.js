@@ -43,7 +43,7 @@
 // block (`{% hint %}`, `{% tabs %}`, `{% stepper %}`, ...) from a string, so
 // a heading inside a block would otherwise carry the line number within the
 // block, not within the file. The appended `{#id}` text survives that
-// round trip, since the heading is serialised with its children:
+// round trip, since the heading is serialized with its children:
 //
 //   beforeDefaultRemarkPlugins: [remarkGitBookPrepare, remarkGitBookHeadingIds, remarkGitBook, ...]
 
@@ -82,7 +82,7 @@ function stripInline(heading) {
   text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
   text = text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
   text = text.replace(/<[^>]+>/g, '');
-  // Park code spans, so emphasis sees a non-alphanumeric neighbour.
+  // Park code spans, so emphasis sees a non-alphanumeric neighbor.
   const parked = [];
   text = text.replace(CODESPAN, (_, code) => `\0${parked.push(code) - 1}\0`);
   text = text.replace(/\*\*([^*]+)\*\*/g, '$1');

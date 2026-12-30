@@ -206,7 +206,7 @@ The content is identical; the packaging is not.
 
 The skills are copied into each plugin rather than fetched at run time. That is a
 deliberate trade: it means a plugin release pins a skill version, so what you
-tested is what you ship, and an upstream edit never changes an agent's behaviour
+tested is what you ship, and an upstream edit never changes an agent's behavior
 mid-session.
 
 The cost is that editing `additional-skills/` without re-running

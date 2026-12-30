@@ -337,7 +337,7 @@ def test_step6_mcp_server_was_used(workflow):
     )
     completed = run.completed_mcp_tools()
     assert completed, (
-        "every mariadb MCP call failed or was cancelled: "
+        "every mariadb MCP call failed or was canceled: "
         f"{[(c.get('tool'), c.get('status'), c.get('error')) for c in calls]}{run.diagnostics}"
     )
     # The wrapper only writes its marker when Codex spawns *this* launcher, so a

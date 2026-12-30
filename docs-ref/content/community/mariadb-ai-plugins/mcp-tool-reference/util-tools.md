@@ -205,7 +205,7 @@ Returns one entry for each task, with the fields that `task.get` returns, except
 
 ### task.cancel
 
-Stops a running task, which then ends as `cancelled`. Cancelling a finished task does nothing.
+Stops a running task, which then ends as `cancelled`. Canceling a finished task does nothing.
 
 | Argument | Description |
 | --- | --- |

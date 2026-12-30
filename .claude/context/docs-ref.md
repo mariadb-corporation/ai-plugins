@@ -36,7 +36,7 @@ what is NOT in it.
   `columns` transformer reads only `child.content` and drops nested blocks);
   frontmatter `description` → lead paragraph; dir links → `README.md`. Order
   matters: `beforeDefaultRemarkPlugins: [prepare, remarkGitBook, extras]`.
-- **Theme** (`src/css/mariadb-gitbook.css`): colour scales copied from the live
+- **Theme** (`src/css/mariadb-gitbook.css`): color scales copied from the live
   site's `--primary-*`/`--tint-*` custom properties (light + dark); type scale
   **measured** with headless Chrome over CDP on live Connector/Python pages
   (H1 36/45 700, H2 30/37.5 600, H3 24/33 600, body 16/26, chrome 14/20,
@@ -147,4 +147,4 @@ what is NOT in it.
 
 ## Markdownlint
 
-`content/.markdownlint.jsonc` holds the folder's exceptions, each with its reason: MD013 off (GitBook writes one line per paragraph; tables can't wrap), MD024 `siblings_only` (the landing page repeats its H1 as an H2), MD031 off (GitBook puts fences directly inside `{% tab %}`; the user chose this over adding blank lines), MD033 `<sub>` only (the docs team's licence footer), MD036 off (the footer is an emphasised paragraph), MD049 underscore (GitBook's own style, ~6:1 in mariadb-docs). Check with `npx -y markdownlint-cli2@0.18.1 "**/*.md"` from `content/` → 0 findings. To prove a Markdown change keeps the display, diff the article HTML of a preview build before/after.
+`content/.markdownlint.jsonc` holds the folder's exceptions, each with its reason: MD013 off (GitBook writes one line per paragraph; tables can't wrap), MD024 `siblings_only` (the landing page repeats its H1 as an H2), MD031 off (GitBook puts fences directly inside `{% tab %}`; the user chose this over adding blank lines), MD033 `<sub>` only (the docs team's license footer), MD036 off (the footer is an emphasized paragraph), MD049 underscore (GitBook's own style, ~6:1 in mariadb-docs). Check with `npx -y markdownlint-cli2@0.18.1 "**/*.md"` from `content/` → 0 findings. To prove a Markdown change keeps the display, diff the article HTML of a preview build before/after.

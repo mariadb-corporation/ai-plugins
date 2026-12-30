@@ -163,7 +163,7 @@ Change parameters, result sets, request path or options. An `ALTER` with only
 options keeps the parameters and results; once it has a `PARAMETERS` or `RESULT`
 block, the blocks given replace all existing ones — left-out parameters are
 regenerated from the routine under a default class name, and a left-out
-`RESULT` is removed. So re-declare every `PARAMETERS` and `RESULT` block you want
+`RESULT` is removed. So redeclare every `PARAMETERS` and `RESULT` block you want
 in effect:
 
 ```sql

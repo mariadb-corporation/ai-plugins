@@ -162,7 +162,7 @@ specific question you had:
 
 <div class="prompt" markdown="1">
 *Add a system-versioned table to the script and run it on both again — is the
-behaviour identical?*
+behavior identical?*
 
 *Insert the same 10,000 rows into both and compare `EXPLAIN` for our slowest
 query. Do the two versions pick the same plan?*

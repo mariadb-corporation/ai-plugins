@@ -160,7 +160,7 @@ def _prepare_config_home(sandbox_dir: Path) -> Path:
 
 def _server_env(config_home: Path) -> dict:
     env = dict(os.environ)
-    # Both spellings: the fork still honours the MYSQLSH_ name, newer builds
+    # Both spellings: the fork still honors the MYSQLSH_ name, newer builds
     # also read the MARIADB_SHELL_ one.
     env["MYSQLSH_USER_CONFIG_HOME"] = str(config_home)
     env["MARIADB_SHELL_USER_CONFIG_HOME"] = str(config_home)

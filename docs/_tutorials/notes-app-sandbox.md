@@ -103,7 +103,7 @@ Now the MCP tools take over, and a real server appears:
 </div>
 
 That is everything you type. What the agent runs in response is the call below —
-shown so you can recognise it going past:
+shown so you can recognize it going past:
 
 ```text
 sandbox.run_action(action="deploy", port=3310)
@@ -172,7 +172,7 @@ db.connect(uri="root@127.0.0.1:3310")
 db.execute_sql_script(file_path="/abs/path/notes_app.sql", connection_id="…")
 ```
 
-Two behaviours here explain most of the surprises people hit later:
+Two behaviors here explain most of the surprises people hit later:
 
 - **The script file has to be somewhere the MCP server was given access to.**
   If your working directory was never allowed, the agent simply sends the same

@@ -1,7 +1,7 @@
 name: pi-tests
 
 # Two jobs, not three: the pi suite has no `eval` tier (pi has no SDK of its own
-# to prompt — driving the `pi` binary is the behavioural test, and that is the
+# to prompt — driving the `pi` binary is the behavioral test, and that is the
 # `e2e` tier). The `e2e` tier is deliberately absent here too: it needs the `pi`
 # CLI with a configured model provider and a resolvable `mariadb-shell`, neither
 # of which a runner has, so it stays a local tier and self-skips elsewhere.
