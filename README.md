@@ -11,7 +11,7 @@ Installing a plugin gives you three things:
   connector to use from Python or Java, how to move an application over from
   MySQL. Skills work straight away and need no database.
 - **An MCP server** — a live connection to a MariaDB server, so the agent can
-  read your schema, run queries, analyse a slow query with `EXPLAIN`, or start a
+  read your schema, run queries, analyze a slow query with `EXPLAIN`, or start a
   throwaway test instance. This needs a one-time setup, described below.
 - **`mariadb-shell`** — MariaDB's command-line shell, a port of MySQL Shell,
   installed automatically the first time an agent starts the MCP server. The MCP
@@ -241,7 +241,7 @@ To let the agent run the clients regardless, start it with
 
 **With skills alone**, no database connection needed:
 
-> *Write a `CREATE TABLE` for a product catalogue, MariaDB style.*
+> *Write a `CREATE TABLE` for a product catalog, MariaDB style.*
 > *What changes if I move this application from MySQL to MariaDB?*
 > *How do I do semantic search in MariaDB?*
 > *Show me how to connect to MariaDB from Node.js.*

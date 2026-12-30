@@ -141,7 +141,7 @@ def test_connect_accepts_other_spellings_of_the_same_connection(instance):
     password — because the alternative is telling a caller that a connection it
     can see listed is not configured.
 
-    Note this is a *behaviour change*: these spellings used to be rejected, and
+    Note this is a *behavior change*: these spellings used to be rejected, and
     the project's notes recorded the bare form as mandatory. They are equivalent
     now, and this pins that.
     """

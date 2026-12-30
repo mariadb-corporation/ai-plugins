@@ -65,7 +65,7 @@ registers a server that silently never starts:
 - **A relative `command`, with no `${...}` placeholder.** Codex expands none of
   them when it spawns a plugin's server; it execs the stored command verbatim.
   There is no `${CODEX_PLUGIN_ROOT}`, and `${CLAUDE_PLUGIN_ROOT}` — the one name
-  Codex recognises elsewhere — is not expanded on this path either. Either way
+  Codex recognizes elsewhere — is not expanded on this path either. Either way
   the server dies with `MCP startup failed: No such file or directory`.
 - **`"cwd": "."`** — this is what Codex *does* resolve to the plugin's install
   directory, and it is what the relative command is then resolved from. Without

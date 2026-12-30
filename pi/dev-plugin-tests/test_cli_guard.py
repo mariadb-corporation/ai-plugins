@@ -103,7 +103,7 @@ def test_guard_agrees_with_the_shared_cases():
 
 
 def test_extension_wires_the_guard():
-    """Blocks bash and powershell calls, adds the rule, honours the opt-out."""
+    """Blocks bash and powershell calls, adds the rule, honors the opt-out."""
     source = (PLUGIN / "src" / "index.ts").read_text()
     assert re.search(r'from "\./cli-guard\.ts"', source)
     assert 'pi.on("tool_call"' in source

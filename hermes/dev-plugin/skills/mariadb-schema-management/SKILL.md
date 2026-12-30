@@ -296,7 +296,7 @@ working directory, never the project of the previous call or of the shell's
   functions installed shell plugins offer on a project (msm ships
   `msmCoreExt.generateAuditLogTriggers`, audit log triggers for the tables,
   `msmCoreExt.exportSchemaOverview`, a Markdown or HTML overview of the
-  schema, and `msmCoreExt.colorFigures`, colours for figures on a diagram), only
+  schema, and `msmCoreExt.colorFigures`, colors for figures on a diagram), only
   those the user allowed with `mcp setup --msmExtensions`; without one allowed
   the two tools are not served. Writing one is
   `mariadb-schema-management-extension`.

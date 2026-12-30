@@ -187,7 +187,7 @@ msm.edit_schema_diagram(
 ```
 
 - The names of one schema are tables, views and sequences alike.
-- Their figures are grey and labelled `schema.table` (`sakila.film`), which
+- Their figures are gray and labeled `schema.table` (`sakila.film`), which
   is also the name an `edit` finds them by.
 - A foreign key from a table of the project into a referenced table on the
   diagram gets a connection, and so do the keys between two referenced

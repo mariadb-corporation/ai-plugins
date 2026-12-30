@@ -1,7 +1,7 @@
 name: hermes-tests
 
 # Two jobs, not three: the Hermes suite has no `eval` tier (Hermes has no SDK of
-# its own to prompt — driving the `hermes` binary is the behavioural test, and
+# its own to prompt — driving the `hermes` binary is the behavioral test, and
 # that is the `e2e` tier). The `e2e` tier is deliberately absent here too: it
 # needs the `hermes` CLI with a configured model provider and a resolvable
 # `mariadb-shell`, neither of which a runner has, so it stays a local tier and

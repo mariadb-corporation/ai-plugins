@@ -172,7 +172,7 @@ ruby_for_jekyll() {
 # the whole check inert: ruby aborted, the status was discarded, and every gem
 # looked present.
 #
-# The status is honoured here too: a ruby that fails for any other reason means
+# The status is honored here too: a ruby that fails for any other reason means
 # "could not determine", and the preflight is skipped rather than passed.
 if [ "$BUNDLED" = "0" ] && RUBY_BIN="$(ruby_for_jekyll)" &&
    missing="$("$RUBY_BIN" -e '

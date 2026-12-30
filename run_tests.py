@@ -114,7 +114,7 @@ def _build_env(shell: str, userhome: str | None) -> dict[str, str]:
     if shell_bin_dir not in path.split(os.pathsep):
         env["PATH"] = f"{shell_bin_dir}{os.pathsep}{path}" if path else shell_bin_dir
     if userhome:
-        # Both spellings: the fork honours MYSQLSH_USER_CONFIG_HOME, newer
+        # Both spellings: the fork honors MYSQLSH_USER_CONFIG_HOME, newer
         # builds also read the MARIADB_SHELL_ name.
         Path(userhome).mkdir(parents=True, exist_ok=True)
         env["MYSQLSH_USER_CONFIG_HOME"] = userhome

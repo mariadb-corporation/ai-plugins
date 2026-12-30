@@ -4,7 +4,7 @@ slug: run-sql-and-scripts
 title: "Run SQL and SQL scripts"
 description: >-
   Ask the agent to run a statement, run a whole file, and read results back.
-  Covers the one behaviour that causes most surprises — a script is not a
+  Covers the one behavior that causes most surprises — a script is not a
   transaction, so a failure halfway leaves the first half in place.
 level: beginner
 duration: "15 min"
@@ -19,7 +19,7 @@ prerequisites:
 
 Getting SQL onto a server is the most ordinary thing you will ask for, and it
 works well without you knowing anything about how. There is exactly one
-behaviour worth learning, because it decides what a half-finished script leaves
+behavior worth learning, because it decides what a half-finished script leaves
 behind — and it is not visible from the outside.
 
 ## Ask what you are allowed to connect to

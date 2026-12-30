@@ -147,6 +147,25 @@ contain nothing but skill directories plus the manifest and
 preserving each skill's layer grouping, so the manifest-driven test suites still
 resolve. Requires `jq` and `curl`.
 
+### Spelling
+
+Documentation is written in American English (color, behavior, canceled,
+labeled, license), as the MariaDB documentation style guide asks: the
+reference docs in `docs-ref/content/`, the DevHub pages in `docs/`, the skills
+in `additional-skills/` and the README files. A name the code defines keeps
+its spelling (the `cancelled` task status): put it in a code span, which the
+check skips. Before committing, run:
+
+```bash
+pip install codespell
+python3 scripts/check_spelling.py
+```
+
+The Check Spelling workflow runs it on every pull request. It does not check
+the skills vendored into each plugin's `skills/`: fix those at their source
+(`additional-skills/`, or upstream for the mariadb-docs and mariadb-shell
+skills) and sync again.
+
 ### Testing
 
 All five harness plugins have a parallel pytest suite;
@@ -169,8 +188,8 @@ because what there is to drive differs:
   `setup-codex-mcp.sh` leaves Codex a server it can spawn.
 - **OpenCode** — `eval` only; no `e2e` yet.
 - **Pi** — `e2e` only, and **no `eval` tier**: pi has no SDK of its own to prompt,
-  so driving the `pi` binary *is* the behavioural test. Its e2e installs this repo
-  as a project-local pi package (`pi install -l`, which pi honours only when the
+  so driving the `pi` binary *is* the behavioral test. Its e2e installs this repo
+  as a project-local pi package (`pi install -l`, which pi honors only when the
   run passes `--approve`), checks that the vendored skills reached the model and
   that the generated schema script carries the Start Block its skill mandates, and
   that a codemode script reaches a tool of the `mariadb` MCP server the extension

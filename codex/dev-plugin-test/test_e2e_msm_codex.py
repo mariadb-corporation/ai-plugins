@@ -303,7 +303,7 @@ def test_step6_mcp_server_was_registered_and_used(workflow):
     )
     completed = run.completed_mcp_tools()
     assert completed, (
-        "every mariadb MCP call failed or was cancelled: "
+        "every mariadb MCP call failed or was canceled: "
         f"{[(c.get('tool'), c.get('status'), c.get('error')) for c in calls]}{run.diagnostics}"
     )
     assert workflow["marker"].is_file(), (

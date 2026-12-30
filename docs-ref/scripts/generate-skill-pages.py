@@ -148,7 +148,7 @@ def table(rows, with_plugins=True):
 
 
 # Every synced page carries this warning, below the H1 (above it, Docusaurus no
-# longer takes the page title from the H1), and the MariaDB docs licence footer.
+# longer takes the page title from the H1), and the MariaDB docs license footer.
 SYNC_WARNING = """<!--
   SYNCED: this page is maintained in mariadb-corporation/ai-plugins, under docs-ref/content/,
   and copied one way into mariadb-docs (tools/community/mariadb-ai-plugins/).

@@ -444,7 +444,7 @@ The PR must come from a maintainer of `mariadb/ai-plugins` (catalog rule 5): che
 `gh api repos/mariadb/ai-plugins --jq .permissions.maintain` is `true` for the `gh`
 user. Reviewers read the commit range being adopted (rule 4), so the body names
 the old → new pin with its compare link
-(`https://github.com/mariadb/ai-plugins/compare/<old-sha>...<pin>`), summarises
+(`https://github.com/mariadb/ai-plugins/compare/<old-sha>...<pin>`), summarizes
 what changed in the two Hermes packages (from the CHANGELOGs of step 6), states
 the local `validate` result, and repeats any change to the disclosures. It ends
 with the PR attribution line.

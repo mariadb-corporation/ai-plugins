@@ -245,9 +245,9 @@ deliberately not used.
 ## Audio (`src/audio.py`)
 
 All audio is synthesized with numpy and scipy: there are no samples and no
-licences to clear.
+licenses to clear.
 
-- **Score:** 100 BPM, D minor colour. The chords are Dm9 → B♭maj7 → Fmaj7 → Cadd9,
+- **Score:** 100 BPM, D minor color. The chords are Dm9 → B♭maj7 → Fmaj7 → Cadd9,
   two bars each.
   - Detuned additive pad (low-passed at 1.7 kHz).
   - 8th-note plucked arpeggio, panned left and right.
@@ -282,7 +282,7 @@ licences to clear.
 | Any visual | `src/index.html` | preview stills, then `./build.sh --no-tts` |
 | Music level or arrangement | `src/audio.py` (`mg`, `section_gain` points, `CHORDS`) | `audio.py` + the mux line from `build.sh` (no re-render needed) |
 | An SFX | `GEN` in `src/audio.py`, or the event list in `sfx.json` (`window.sfxEvents` in `index.html`) | `render.py check` → `audio.py` → mux |
-| The logo or brand colours | `src/logo.png`, `:root` tokens in `index.html` | `./build.sh --no-tts` |
+| The logo or brand colors | `src/logo.png`, `:root` tokens in `index.html` | `./build.sh --no-tts` |
 
 **Fast preview loop:**
 
@@ -310,5 +310,5 @@ the console. Run `render.py check` first so `timeline.js` exists.
 - Positioned labels that also animate: `applyFx` writes the element's
   `transform`, so a CSS `translateX(-50%)` centring on the same element is lost.
   Anchor such labels with `left`/`right` instead (see `.vlab--right`).
-- Check the brand use of the logo and colours with Marketing before the video is
+- Check the brand use of the logo and colors with Marketing before the video is
   shared outside Sales Engineering.

@@ -120,7 +120,7 @@ agent would otherwise get wrong:
   column.
 - **Descending indexes are real** since 10.8, which matters for an
   `ORDER BY … DESC` that you want to satisfy from the index.
-- **`IGNORED` indexes** let you test the optimizer's behaviour *without* the
+- **`IGNORED` indexes** let you test the optimizer's behavior *without* the
   index, without dropping it — the safe way to find out whether an index is
   earning its keep.
 

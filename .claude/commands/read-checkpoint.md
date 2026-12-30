@@ -55,5 +55,5 @@ Keep this in the conversation only. Never write it into `.claude/`, and never de
 
 ## In every case
 
-- The context describes the project as it was when written. Before acting on a fact that names a file, function, option or behaviour, check it still holds in the code.
+- The context describes the project as it was when written. Before acting on a fact that names a file, function, option or behavior, check it still holds in the code.
 - Report back in a few lines: what the context covers, which files you read, the open PRs (one line each, the checked-out branch's PR first), and the dangling branches.

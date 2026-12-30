@@ -172,7 +172,7 @@ Ask for something only a skill knows. If the answer uses the native `UUID` type
 with `UUID_v7()` rather than `CHAR(36)`, the skills are loaded:
 
 <div class="prompt" markdown="1">
-*Write a `CREATE TABLE` for a product catalogue, MariaDB style.*
+*Write a `CREATE TABLE` for a product catalog, MariaDB style.*
 </div>
 
 ## Step 2 — Configure the MCP server
@@ -278,7 +278,7 @@ Some starting points, grouped by what they need.
 **Skills alone**, no database connection:
 
 <div class="prompt" markdown="1">
-*Write a `CREATE TABLE` for a product catalogue, MariaDB style.*
+*Write a `CREATE TABLE` for a product catalog, MariaDB style.*
 
 *What changes if I move this application from MySQL to MariaDB?*
 

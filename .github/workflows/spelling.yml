@@ -1,0 +1,24 @@
+name: spelling
+
+# American English and typos in the documentation (scripts/check_spelling.py).
+# It runs for [bypass-ci] pull requests too: it is quick, and docs-only pull
+# requests are the ones it is for.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  spelling:
+    name: Check Spelling
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet codespell==2.4.3
+      - run: python3 scripts/check_spelling.py

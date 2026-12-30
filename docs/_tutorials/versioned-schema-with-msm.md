@@ -89,9 +89,9 @@ msm.create_project(schema_name="notes_app", target_path="/abs/path")
 ```
 
 <div class="callout" markdown="1">
-**Mention a licence by name only if the shell already knows it.** An
-unrecognized name is rejected outright rather than guessed at, so *"licence it
-GPLv2"* fails. Say nothing and you get no licence header, or paste the licence
+**Mention a license by name only if the shell already knows it.** An
+unrecognized name is rejected outright rather than guessed at, so *"license it
+GPLv2"* fails. Say nothing and you get no license header, or paste the license
 text you want.
 </div>
 

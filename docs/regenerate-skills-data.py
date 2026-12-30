@@ -51,7 +51,7 @@ LAYER_TEXT = {
     "granular-statements": (
         "SQL statements",
         "One skill per statement, each covering the MariaDB-specific syntax and "
-        "behaviour that a generic SQL answer gets wrong — online DDL algorithms on "
+        "behavior that a generic SQL answer gets wrong — online DDL algorithms on "
         "ALTER TABLE, atomic CREATE OR REPLACE, RETURNING on INSERT, IGNORED "
         "indexes, and so on.",
     ),
@@ -71,7 +71,7 @@ LAYER_TEXT = {
         "Connectors",
         "Two skills per connector: installing and configuring it, and writing "
         "application code against it. Placeholder styles, autocommit defaults, "
-        "prepared-statement behaviour and pooling all differ per connector, and are "
+        "prepared-statement behavior and pooling all differ per connector, and are "
         "the usual source of bugs.",
     ),
     "topical": (
