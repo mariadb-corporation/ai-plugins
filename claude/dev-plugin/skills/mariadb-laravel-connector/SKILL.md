@@ -13,7 +13,7 @@ and it is the only one that emits MariaDB-specific SQL.
 
 ## Requirements
 
-- PHP 8.2+ with the `pdo_mysql` extension (`php -m | grep pdo_mysql`).
+- PHP 8.3+ (required by Laravel 13) with the `pdo_mysql` extension (`php -m | grep pdo_mysql`).
 - No extra Composer package. MariaDB support is part of the framework.
 
 ## Configuration
@@ -60,12 +60,12 @@ migrations run fine — and then fails in specific, hard-to-diagnose places:
 
 | Feature | `mariadb` driver | `mysql` driver on a MariaDB server |
 | --- | --- | --- |
-| Vector distance queries | supported | `RuntimeException: Vector distance queries are only supported by Postgres and MariaDB.` |
+| Vector distance queries | supported (Laravel 13.27+) | `RuntimeException: Vector distance queries are only supported by Postgres and MariaDB.` |
 | `uuid()` column | native `uuid` type (MariaDB 10.7+) | `char(36)` |
 | `renameColumn()` | the 10.5.2 threshold | the 8.0.3 threshold, so MariaDB 10.4 and older get syntax they reject |
 | `geometry()` SRID | `ref_system_id=` | `srid=`, rejected by MariaDB |
 | `vectorIndex()` | `vector index ... M=6 DISTANCE=cosine` | `RuntimeException: The database driver in use does not support vector indexes.` |
-| JSON paths (`where('data->k')`) | `json_value(...)` | `json_unquote(json_extract(...))` |
+| JSON paths (`where('data->k')`) | `json_value(...)`, with a `json_query(...)` fallback from 13.47 | `json_unquote(json_extract(...))` |
 | Lateral joins | explicit "not supported" error | invalid SQL sent to the server |
 
 Check what a connection actually uses:
@@ -84,6 +84,12 @@ DB::connection()->isMaria();                // true
 - A multi-table `DELETE ... ORDER BY ... LIMIT` is accepted from **11.8.1** (MDEV-30469);
   it raises an error on earlier versions and on MySQL. Gate any code that relies on it on the
   server version rather than on the driver name.
+
+- Update Laravel 13 before working around these on MariaDB:
+  - `insertOrIgnoreReturning()` works from **13.46** (without its unique-columns argument).
+  - `Schema::getColumns()` reports a JSON column as `json` from **13.46**, `longtext` before.
+  - Selecting a JSON path that holds an object or an array (`value('meta->tags')`) returns its
+    JSON text from **13.47**, `NULL` before.
 
 ## Docker / Laravel Sail
 
@@ -110,3 +116,4 @@ cannot run vector workloads.
 ## Related skills
 
 - `mariadb-laravel-vector` — vector columns, indexes and similarity search in Laravel.
+- `mariadb-laravel-go` / `mariadb-laravel-rust` — the Go and Rust frameworks.

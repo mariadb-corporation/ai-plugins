@@ -199,5 +199,9 @@
       sql: false
     - name: mariadb-laravel-connector
       sql: false
+    - name: mariadb-laravel-go
+      sql: false
+    - name: mariadb-laravel-rust
+      sql: false
     - name: mariadb-laravel-vector
       sql: false

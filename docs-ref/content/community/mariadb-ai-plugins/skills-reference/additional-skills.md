@@ -71,6 +71,8 @@ Skills for using MariaDB in Laravel applications. These skills are included in t
 | --- | --- | --- |
 | `mariadb-laravel-ai-sdk` | `dev` | Use MariaDB Vector as the store behind Laravel's AI SDK (laravel/ai): generating embeddings, persisting them in a MariaDB vector column, semantic search and giving an agent a similarity-search tool. |
 | `mariadb-laravel-connector` | `dev` | Connect a Laravel (PHP) application to MariaDB: PDO requirements, the dedicated mariadb driver, version support and Docker/Sail setup. |
+| `mariadb-laravel-go` | `dev` | MariaDB in a Laravel for Go application (go.laravel.com): the mariadb:// URL and the MySQL driver package, migrations, MariaDB-specific SQL, vector columns, VECTOR INDEX and similarity search with db.Vector. |
+| `mariadb-laravel-rust` | `dev` | MariaDB in a Laravel for Rust application (the laravel-rust crate): the mariadb:// URL and the database-mysql feature, migrations, MariaDB-specific SQL, vector columns, VECTOR INDEX and similarity search with db::Vector. |
 | `mariadb-laravel-vector` | `dev` | MariaDB Vector in a Laravel (PHP) application: vector columns, VECTOR INDEX, the AsVector Eloquent cast and similarity search with the query builder. |
 
 <sub>_This page is licensed: GPLv2_</sub>
