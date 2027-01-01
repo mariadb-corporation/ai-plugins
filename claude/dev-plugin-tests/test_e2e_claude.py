@@ -94,7 +94,7 @@ def _build_prompt(port: int, password: str) -> str:
         "MariaDB REST Service for the notes-app schema: configure the REST "
         f"metadata, create a REST service with the request path {REST_SERVICE_PATH}, "
         "add a REST schema for the notes-app database schema, and add REST "
-        "endpoints for its objects (a REST data mapping view for each table, and "
+        "endpoints for its objects (a JSON-Relational Duality View for each table, and "
         "REST procedures/functions for any stored routines).\n"
         f"4. Run {REST_SQL} against the same sandbox via the MCP server.\n"
         "5. Confirm the result by running SHOW REST SERVICES and the other SHOW "

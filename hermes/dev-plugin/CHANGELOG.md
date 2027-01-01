@@ -19,6 +19,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - The MSM skills pass `schema_project_path`: without it an `msm.*` tool now takes
   the MCP server's working directory, not the folder of `msm.cd`. A folder given
   to `msm.run_extension` as an option must lie within the allowed paths.
+- The REST skills call REST views JSON-Relational Duality Views, no longer data
+  mapping views, and teach the REST SQL of the same MariaDB Shell release,
+  `CREATE REST JSON RELATIONAL DUALITY VIEW`. The words before `VIEW` stay
+  optional; `DATA MAPPING` in their place is no longer accepted.
 - The REST skills, and `mariadb-schema-management-develop`, tell the agent to leave
   out what an endpoint inherits or has by default, such as `ITEMS PER PAGE 25`, so
   that a change on the REST schema or service still reaches it. They also name

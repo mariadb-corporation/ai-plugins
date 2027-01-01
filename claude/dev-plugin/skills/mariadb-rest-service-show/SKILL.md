@@ -1,6 +1,6 @@
 ---
 name: mariadb-rest-service-show
-description: "Browse and inspect existing MariaDB REST Service objects with SHOW REST commands — list services, schemas, data mapping views, procedures, functions, scripts, content sets/files, auth apps and vendors, users, roles, grants, REST Daemons and metadata schemas; check service status; list the columns a table can expose; dump the DDL (or JSON) of any object with SHOW CREATE REST. Use when asked to list, discover, inspect, audit or reverse-engineer existing REST endpoints, or to see the CREATE statement behind a REST object on MariaDB."
+description: "Browse and inspect existing MariaDB REST Service objects with SHOW REST commands — list services, schemas, JSON-Relational Duality Views, procedures, functions, scripts, content sets/files, auth apps and vendors, users, roles, grants, REST Daemons and metadata schemas; check service status; list the columns a table can expose; dump the DDL (or JSON) of any object with SHOW CREATE REST. Use when asked to list, discover, inspect, audit or reverse-engineer existing REST endpoints, or to see the CREATE statement behind a REST object on MariaDB."
 ---
 
 # Browsing a MariaDB REST Service with SHOW REST
@@ -69,7 +69,7 @@ SHOW REST SERVICES FOR AUTH APP "MRS";
 -- Schemas of a service
 SHOW REST SCHEMAS FROM SERVICE /myService;
 
--- Data mapping views, procedures and functions of a schema
+-- JSON-Relational Duality Views, procedures and functions of a schema
 SHOW REST VIEWS FROM SERVICE /myService SCHEMA /sakila;
 SHOW REST PROCEDURES FROM SERVICE /myService SCHEMA /sakila;
 SHOW REST FUNCTIONS FROM SERVICE /myService SCHEMA /sakila;

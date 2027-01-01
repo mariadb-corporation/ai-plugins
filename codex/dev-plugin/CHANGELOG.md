@@ -27,6 +27,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   user to run `mariadb-shell -- mcp setup`. The `rest` functions no tool of an
   agent's covers any more (`rest version`, `rest get ...`,
   `rest dump audit-log`) are let through.
+- The REST skills call REST views JSON-Relational Duality Views, no longer data
+  mapping views, and teach the REST SQL of the same MariaDB Shell release,
+  `CREATE REST JSON RELATIONAL DUALITY VIEW`. The words before `VIEW` stay
+  optional; `DATA MAPPING` in their place is no longer accepted.
 - The REST skills, and `mariadb-schema-management-develop`, tell the agent to leave
   out what an endpoint inherits or has by default, such as `ITEMS PER PAGE 25`, so
   that a change on the REST schema or service still reaches it. They also name

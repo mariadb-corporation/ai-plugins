@@ -1,6 +1,6 @@
 ---
 name: mariadb-rest-service-drop
-description: "Remove MariaDB REST Service objects with DROP REST statements — drop a REST service, schema, data mapping view, procedure, function, content set/file, auth app, user, role or stale REST Daemon registration, using IF EXISTS to avoid errors. Use when asked to delete, remove, tear down or clean up existing REST endpoints, auth apps, users or roles on MariaDB (dropping the REST metadata only, never the underlying database object)."
+description: "Remove MariaDB REST Service objects with DROP REST statements — drop a REST service, schema, JSON-Relational Duality View, procedure, function, content set/file, auth app, user, role or stale REST Daemon registration, using IF EXISTS to avoid errors. Use when asked to delete, remove, tear down or clean up existing REST endpoints, auth apps, users or roles on MariaDB (dropping the REST metadata only, never the underlying database object)."
 ---
 
 # Removing MariaDB REST Service Objects with DROP REST
@@ -40,7 +40,7 @@ is still an error.
 ## Endpoint objects
 
 ```sql
--- A single data mapping view / procedure / function
+-- A single JSON-Relational Duality View / procedure / function
 DROP REST VIEW IF EXISTS /city FROM SERVICE /myService SCHEMA /sakila;
 DROP REST PROCEDURE IF EXISTS /filmInStock FROM SERVICE /myService SCHEMA /sakila;
 DROP REST FUNCTION IF EXISTS /maxRate FROM SERVICE /myService SCHEMA /sakila;

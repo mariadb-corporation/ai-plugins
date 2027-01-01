@@ -1,6 +1,6 @@
 ---
 name: mariadb-rest-service-create
-description: "Create a MariaDB REST Service for a database schema — configure the REST metadata schema, create the REST service, add a REST schema, and expose tables/views as REST data mapping views and stored procedures/functions as REST procedures/functions. Use when asked to REST-enable a MariaDB schema, publish tables/views/routines over HTTP, or write CREATE REST SERVICE / SCHEMA / VIEW / PROCEDURE / FUNCTION DDL."
+description: "Create a MariaDB REST Service for a database schema — configure the REST metadata schema, create the REST service, add a REST schema, and expose tables/views as JSON-Relational Duality Views and stored procedures/functions as REST procedures/functions. Use when asked to REST-enable a MariaDB schema, publish tables/views/routines over HTTP, or write CREATE REST SERVICE / SCHEMA / VIEW / PROCEDURE / FUNCTION DDL."
 ---
 
 # Creating a MariaDB REST Service
@@ -282,9 +282,10 @@ USE REST SCHEMA /sakila;
 
 ### Tables and views → CREATE REST VIEW
 
-`CREATE REST DATA MAPPING VIEW` (the `DATA MAPPING` words are optional) turns a
-table or view into a JSON endpoint. The JSON shape is defined with an extended
-GraphQL block. Omitting the block exposes every column as a flat object.
+`CREATE REST JSON RELATIONAL DUALITY VIEW` (the `JSON RELATIONAL DUALITY` words
+are optional) turns a table or view into a JSON endpoint. The JSON shape is
+defined with an extended GraphQL block. Omitting the block exposes every column
+as a flat object.
 `SHOW REST COLUMNS FROM sakila.city;` lists the columns and the foreign-key
 references (both directions) you can map:
 
