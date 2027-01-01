@@ -265,7 +265,9 @@ the project out. For the REST DDL itself (the
    object `ON SERVICE /svc SCHEMA /p` (one combined clause). Write the
    database schema's name as the project's schema. Give options such as
    `PUBLISHED` or `ADD AUTH APP "name"` in the `CREATE` itself, as an `ALTER`
-   is refused:
+   is refused. Leave out what is the default or inherited, such as
+   `ITEMS PER PAGE 25` on a view or schema: a view takes its page size and
+   options from its REST schema and service:
 
    ```text
    msm.set_schema_statements(
