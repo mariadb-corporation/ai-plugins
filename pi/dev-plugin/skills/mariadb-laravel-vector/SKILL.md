@@ -5,7 +5,7 @@ description: "MariaDB Vector in a Laravel (PHP) application: vector columns, VEC
 
 # MariaDB Vector with Laravel
 
-Requires **MariaDB 11.7+** (11.8 LTS recommended) and **Laravel 13**, on the `mariadb`
+Requires **MariaDB 11.7+** (11.8 LTS recommended) and **Laravel 13.27+**, on the `mariadb`
 driver — see `mariadb-laravel-connector`. Vector support is native to the framework:
 no Composer package is needed to store or query vectors.
 
@@ -98,7 +98,12 @@ Document::create([
 ]);
 ```
 
-A dimension mismatch is rejected by the server at insert time.
+A dimension mismatch is rejected by the server at insert time, but **not in a query**: the
+distance is then NULL, so `orderByVectorDistance()` returns unrelated rows without an error and
+`whereVectorSimilarTo()` returns no rows. Check the size of the query vector.
+
+Assigning a vector always marks the attribute dirty on MariaDB, even with the same values:
+`save()` then runs an update and touches `updated_at`. Assign it only when the content changed.
 
 ## Querying
 
@@ -177,7 +182,7 @@ Document::query()
 MariaDB converts a constant `VEC_FromText('[...]')` again **for every row** when it is in the
 SELECT list or in `ORDER BY`, and only once in `WHERE`
 ([MDEV-42201](https://jira.mariadb.org/browse/MDEV-42201): confirmed, not fixed yet as of
-26 Nov 2026). Laravel sends every query vector this way. Same rows returned, but on 768 dims,
+30 Dec 2026). Laravel sends every query vector this way. Same rows returned, but on 768 dims,
 one laptop ([benchmarks](https://github.com/Rhaima96/laravel-mariadb-vector#benchmarks)):
 exact search without vector index took about 950 ms instead of 24 ms on 20,000 rows, and
 2,725 ms instead of 58 ms on 50,000 rows; with an `M=16` vector index, 2.6 ms instead of 0.7 ms.
@@ -244,4 +249,5 @@ the vector index.
 ## Related skills
 
 - `mariadb-laravel-connector` — driver and version setup.
+- `mariadb-laravel-go` / `mariadb-laravel-rust` — the Go and Rust frameworks.
 - `mariadb-vector` / `mariadb-vector-functions` — the server-side reference.

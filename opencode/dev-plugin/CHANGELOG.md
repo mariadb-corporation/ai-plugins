@@ -6,8 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Two Laravel skills: `mariadb-laravel-go` and `mariadb-laravel-rust` (connecting
+  the Go and Rust frameworks to MariaDB, what differs from MySQL, vector columns,
+  `VECTOR INDEX`, similarity search, and which queries use the vector index).
+  Brings the plugin to 90 skills.
+
 ### Changed
 
+- The Laravel PHP skills name the releases that fixed MariaDB issues, and warn
+  that a query vector of the wrong size returns unrelated rows without an error.
 - **Needs the MariaDB Shell release after 26.12.2**, whose MCP server merges its
   tools into fewer ones, without keeping the old names:
   `sandbox.run_action` and `sandbox.get_info`, `util.dump` and `util.copy`,
