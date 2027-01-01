@@ -371,7 +371,7 @@ AUTHENTICATION REQUIRED;
 
 Object options after the block: `AUTHENTICATION [NOT] REQUIRED`,
 `ENABLED`/`DISABLED`/`PRIVATE`, `ITEMS PER PAGE <n>`, `MEDIA TYPE "..."` /
-`AUTODETECT`, `FORMAT FEED|ITEM|MEDIA`, `CACHE <seconds>` / `CACHE OFF`,
+`AUTODETECT`, `FORMAT FEED|ITEM|MEDIA`, `CACHE <seconds>` / `NOCACHE`,
 `COMMENT`, `METADATA`, and `OPTIONS`. Add only those that differ from the
 defaults (see [Leave defaults out](#leave-defaults-out)).
 Set `AUTHENTICATION REQUIRED` by default; use `AUTHENTICATION NOT REQUIRED` only
