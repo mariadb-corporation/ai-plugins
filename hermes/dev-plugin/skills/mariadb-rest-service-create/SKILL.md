@@ -233,8 +233,8 @@ Key options (repeatable, in any order):
 Service `OPTIONS` JSON keys include `headers` (e.g. CORS
 `Access-Control-Allow-*`), `http.allowedOrigin` (`*` / `null` / `<origin>` /
 `auto`), `logging`, `returnInternalErrorDetails` (dev only — off in production),
-`includeLinksInResults`, and `sqlQuery.timeout` (ms per DB operation, default
-2000).
+`result.includeLinks` (navigation links in the results, default `false`), and
+`sqlQuery.timeout` (ms per DB operation, default 2000).
 
 A service created without `OPTIONS` gets a default set for development: CORS
 headers, `allowedOrigin` `auto`, full logging and internal error details. Leave
@@ -254,8 +254,7 @@ CREATE OR REPLACE REST SERVICE /myTestService
             "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS"
         },
         "http": { "allowedOrigin": "auto" },
-        "returnInternalErrorDetails": false,
-        "includeLinksInResults": false
+        "returnInternalErrorDetails": false
     };
 ```
 

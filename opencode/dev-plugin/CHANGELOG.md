@@ -31,6 +31,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   out what an endpoint inherits or has by default, such as `ITEMS PER PAGE 25`, so
   that a change on the REST schema or service still reaches it. They also name
   `CACHE <seconds>`, `NOCACHE` and `ITEMS PER PAGE DEFAULT`.
+- `mariadb-rest-service-create` names the option for navigation links in results as
+  the REST Daemon reads it, `result.includeLinks`. They are off by default, so the
+  example no longer sets `includeLinksInResults`, which had no effect.
 
 ## [26.12.2] - 2026-12-25
 
