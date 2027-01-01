@@ -36,7 +36,7 @@ The agent runs `CONFIGURE REST METADATA` once per server to create the REST Serv
 
 ## Create a Service and Endpoints
 
-The agent creates a REST service, adds a REST schema to it, and exposes tables and views as REST data mapping views, and stored procedures and functions as REST procedures and functions.
+The agent creates a REST service, adds a REST schema to it, and exposes tables and views as JSON-Relational Duality Views, and stored procedures and functions as REST procedures and functions.
 
 Statements such as `USE REST SERVICE` and `USE REST SCHEMA` set the current REST service and REST schema for the following statements on the same connection. The agent can run the statements as a script with `db.execute_sql_script`, or one at a time with `db.execute_sql`; in both cases, they run on the session of the connection.
 

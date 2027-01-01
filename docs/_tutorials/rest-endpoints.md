@@ -5,7 +5,7 @@ title: "Expose the Notes App over REST"
 description: >-
   Put a JSON API in front of the Notes App schema with the MariaDB REST Service
   DDL — configure the metadata, create a service and a REST schema, then add a
-  data mapping view per table. All of it driven from the agent over MCP.
+  JSON-Relational Duality View per table. All of it driven from the agent over MCP.
 level: intermediate
 duration: "40 min"
 area: rest
@@ -34,7 +34,7 @@ the MCP server can run. The endpoints themselves are served over HTTP by the
 *Create a SQL script that sets up the MariaDB REST Service for the `notes_app`
 schema: configure the REST metadata, create a REST service with the request path
 `/notesApp`, add a REST schema for `notes_app`, and add REST endpoints for its
-objects — a REST data mapping view for each table, and REST procedures or
+objects — a JSON-Relational Duality View for each table, and REST procedures or
 functions for any stored routines. Then run it against the sandbox.*
 </div>
 
@@ -123,9 +123,9 @@ build all your endpoints first, then
 `ALTER REST SERVICE /notesApp PUBLISHED` when the shape is settled.
 </div>
 
-## Expose the tables as data mapping views
+## Expose the tables as JSON-Relational Duality Views
 
-A REST data mapping view is more than a table dump. The GraphQL-ish block
+A JSON-Relational Duality View is more than a table dump. The GraphQL-ish block
 renames columns into JSON field names and, with `@UNNEST`, **flattens related
 tables into one document** — so a client fetches a note with its tags in a single
 request instead of three:
@@ -226,7 +226,7 @@ that defines them.*
 
 <h2 class="no-step" id="what-you-built">What you built</h2>
 
-- A `/notesApp` REST service with a data mapping view per table, related rows
+- A `/notesApp` REST service with a JSON-Relational Duality View per table, related rows
   flattened with `@UNNEST`, and per-field control over what is exposed.
 - `CONFIGURE` → `CREATE REST SERVICE` → `CREATE REST SCHEMA` → **one endpoint per
   object**, in that order, with nothing reachable until the last step.
