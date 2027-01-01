@@ -92,12 +92,14 @@ the view.
 | Leave out | Because |
 | --- | --- |
 | `ITEMS PER PAGE 25` | A view without it has the page size of its REST schema; a schema without it has 25. |
-| `OPTIONS { ... }` that repeat the parent's or the default ones, and `OPTIONS {}` | Options are inherited one by one. |
-| `CACHE 1` | A new view is cached for one second unless its schema or service says otherwise. |
+| On a REST schema or object: `OPTIONS {}`, and options that repeat those of the parent | Options are inherited one by one. On a service `OPTIONS {}` does mean something: none of the default options (see Step 2). |
+| `CACHE 1` | A new view is cached for one second, or for the time its REST schema or service sets. |
 | `ENABLED`, `UNPUBLISHED`, `PROTOCOL HTTPS`, `FORMAT FEED`, `COMMENT ""`, `AUTHENTICATION PATH "/authentication"` | They are the defaults. |
 
 To set a value for many endpoints, set it once, on the REST schema or the
-service. The exception is `AUTHENTICATION [NOT] REQUIRED`: always write it on
+service. Set a cache time there (`"result": {"cacheTimeToLive": <seconds>}`)
+before you create the views: a view created without one stores its own one
+second, which `ALTER REST VIEW ... CACHE <seconds>` changes. The exception is `AUTHENTICATION [NOT] REQUIRED`: always write it on
 REST views, procedures and functions, so that a reader sees who has access.
 
 ### Canonical end-to-end script

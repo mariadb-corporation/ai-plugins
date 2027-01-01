@@ -127,7 +127,9 @@ ALTER REST SCHEMA /sakila ON SERVICE /myService PRIVATE;
 ```
 
 The page size and JSON options of a REST schema apply to every object in it that
-does not set its own, so change them here rather than on each object.
+does not set its own, so change them here rather than on each object. The cache
+time is different: a view usually has its own, so change it with
+`ALTER REST VIEW ... CACHE <seconds>`.
 
 ## ALTER REST VIEW
 
