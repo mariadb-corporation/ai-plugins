@@ -126,6 +126,9 @@ ALTER REST SCHEMA /sakila ON SERVICE /myService
 ALTER REST SCHEMA /sakila ON SERVICE /myService PRIVATE;
 ```
 
+The page size and JSON options of a REST schema apply to every object in it that
+does not set its own, so change them here rather than on each object.
+
 ## ALTER REST VIEW
 
 `ALTER REST DATA MAPPING VIEW` changes the field mapping (GraphQL block), CRUD
@@ -152,6 +155,10 @@ ALTER REST VIEW /city ON SERVICE /myService SCHEMA /sakila
 -- Object options need no CLASS
 ALTER REST VIEW /city ON SERVICE /myService SCHEMA /sakila
     AUTHENTICATION NOT REQUIRED;
+
+-- Back to the page size of the REST schema
+ALTER REST VIEW /city ON SERVICE /myService SCHEMA /sakila
+    ITEMS PER PAGE DEFAULT;
 ```
 
 Field/CRUD annotations (`@SORTABLE`, `@KEY`, `@UNNEST`, `@INSERT`, `@NOUPDATE`,
@@ -178,7 +185,7 @@ PARAMETERS MyServiceSakilaFilmInStockParams {
 
 ALTER REST FUNCTION /maxRate
 ON SERVICE /myService SCHEMA /sakila
-    ITEMS PER PAGE 25;
+    COMMENT "The highest rental rate";
 ```
 
 ## ALTER REST AUTH APP / USER

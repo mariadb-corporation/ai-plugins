@@ -81,6 +81,25 @@ statement; run them in `mariadb-shell`:
 > A REST schema does **not** auto-expose its database objects. Nothing is
 > reachable until you add a REST view/procedure/function for it in step 4.
 
+### Leave defaults out
+
+Write a clause only when the user wants something other than what the endpoint
+gets without it. A view takes its page size and JSON options from its REST
+schema, and the schema takes its JSON options from the service. A clause written
+out pins that value: a later change on the schema or service no longer reaches
+the view.
+
+| Leave out | Because |
+| --- | --- |
+| `ITEMS PER PAGE 25` | A view without it has the page size of its REST schema; a schema without it has 25. |
+| `OPTIONS { ... }` that repeat the parent's or the default ones, and `OPTIONS {}` | Options are inherited one by one. |
+| `CACHE 1` | A new view is cached for one second unless its schema or service says otherwise. |
+| `ENABLED`, `UNPUBLISHED`, `PROTOCOL HTTPS`, `FORMAT FEED`, `COMMENT ""`, `AUTHENTICATION PATH "/authentication"` | They are the defaults. |
+
+To set a value for many endpoints, set it once, on the REST schema or the
+service. The exception is `AUTHENTICATION [NOT] REQUIRED`: always write it on
+REST views, procedures and functions, so that a reader sees who has access.
+
 ### Canonical end-to-end script
 
 ```sql
@@ -213,16 +232,19 @@ Service `OPTIONS` JSON keys include `headers` (e.g. CORS
 `Access-Control-Allow-*`), `http.allowedOrigin` (`*` / `null` / `<origin>` /
 `auto`), `logging`, `returnInternalErrorDetails` (dev only — off in production),
 `includeLinksInResults`, and `sqlQuery.timeout` (ms per DB operation, default
-2000). Example:
+2000).
+
+A service created without `OPTIONS` gets a default set for development: CORS
+headers, `allowedOrigin` `auto`, full logging and internal error details. Leave
+the clause out to have those. `OPTIONS` in a `CREATE` replaces the whole set, so
+to change one option of a service, create it without the clause and then use
+`ALTER REST SERVICE ... MERGE OPTIONS { ... }`. In an MSM project, which takes no
+such `ALTER`, write the complete set with the change, here without internal
+error details and logging:
 
 ```sql
 CREATE OR REPLACE REST SERVICE /myTestService
     COMMENT "A simple REST service"
-    AUTHENTICATION
-        PATH "/authentication"
-        REDIRECTION DEFAULT
-        VALIDATION DEFAULT
-        PAGE CONTENT DEFAULT
     OPTIONS {
         "headers": {
             "Access-Control-Allow-Credentials": "true",
@@ -230,7 +252,7 @@ CREATE OR REPLACE REST SERVICE /myTestService
             "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS"
         },
         "http": { "allowedOrigin": "auto" },
-        "returnInternalErrorDetails": true,
+        "returnInternalErrorDetails": false,
         "includeLinksInResults": false
     };
 ```
@@ -251,7 +273,8 @@ USE REST SCHEMA /sakila;
 - Omit `ON SERVICE ...` after `USE REST SERVICE`.
 - State option is `ENABLED` / `DISABLED` / `PRIVATE`. `PRIVATE` blocks public
   HTTPS access but keeps the schema reachable from internal MRS scripts.
-- `ITEMS PER PAGE <n>` sets the default page size for its objects.
+- `ITEMS PER PAGE <n>` sets the page size of its objects that name none. Leave it
+  out for the default, 25.
 - Also supports `AUTHENTICATION [NOT] REQUIRED`, `OPTIONS`, `COMMENT`, `METADATA`.
 
 ## Step 4 — Expose database objects
@@ -346,7 +369,9 @@ AUTHENTICATION REQUIRED;
 
 Object options after the block: `AUTHENTICATION [NOT] REQUIRED`,
 `ENABLED`/`DISABLED`/`PRIVATE`, `ITEMS PER PAGE <n>`, `MEDIA TYPE "..."` /
-`AUTODETECT`, `FORMAT FEED|ITEM|MEDIA`, `COMMENT`, `METADATA`, and `OPTIONS`.
+`AUTODETECT`, `FORMAT FEED|ITEM|MEDIA`, `CACHE <seconds>` / `CACHE OFF`,
+`COMMENT`, `METADATA`, and `OPTIONS`. Add only those that differ from the
+defaults (see [Leave defaults out](#leave-defaults-out)).
 Set `AUTHENTICATION REQUIRED` by default; use `AUTHENTICATION NOT REQUIRED` only
 for endpoints that are intentionally public.
 

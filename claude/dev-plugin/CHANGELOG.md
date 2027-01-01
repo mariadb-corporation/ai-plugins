@@ -27,6 +27,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   user to run `mariadb-shell -- mcp setup`. The `rest` functions no tool of an
   agent's covers any more (`rest version`, `rest get ...`,
   `rest dump audit-log`) are let through.
+- The REST skills, and `mariadb-schema-management-develop`, tell the agent to leave
+  out what an endpoint inherits or has by default, such as `ITEMS PER PAGE 25`, so
+  that a change on the REST schema or service still reaches it. They also name
+  `CACHE <seconds>`, `CACHE OFF` and `ITEMS PER PAGE DEFAULT`.
 
 ## [26.12.2] - 2026-12-25
 

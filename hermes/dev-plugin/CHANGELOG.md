@@ -19,6 +19,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - The MSM skills pass `schema_project_path`: without it an `msm.*` tool now takes
   the MCP server's working directory, not the folder of `msm.cd`. A folder given
   to `msm.run_extension` as an option must lie within the allowed paths.
+- The REST skills, and `mariadb-schema-management-develop`, tell the agent to leave
+  out what an endpoint inherits or has by default, such as `ITEMS PER PAGE 25`, so
+  that a change on the REST schema or service still reaches it. They also name
+  `CACHE <seconds>`, `CACHE OFF` and `ITEMS PER PAGE DEFAULT`.
 
 ## [26.12.2] - 2026-12-25
 
