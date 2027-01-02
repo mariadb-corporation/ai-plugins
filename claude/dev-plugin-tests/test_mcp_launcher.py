@@ -346,8 +346,16 @@ def test_a_shell_printing_messages_before_its_version_is_accepted(box: Box):
     assert box.installs() == 0, run.stderr
 
 
+def _shell_default(launcher: Path) -> str:
+    match = re.search(r"MARIADB_SHELL_VERSION:-([^}]+)\}", launcher.read_text(encoding="utf-8"))
+    assert match, f"no MARIADB_SHELL_VERSION fallback in {launcher}"
+    return match.group(1)
+
+
 def _restd_default(launcher: Path) -> str:
-    return re.search(r"MARIADB_RESTD_VERSION:-([^}]+)\}", launcher.read_text(encoding="utf-8")).group(1)
+    match = re.search(r"MARIADB_RESTD_VERSION:-([^}]+)\}", launcher.read_text(encoding="utf-8"))
+    assert match, f"no MARIADB_RESTD_VERSION fallback in {launcher}"
+    return match.group(1)
 
 
 def test_the_restd_floor_reaches_the_mcp_server(box: Box):
@@ -369,13 +377,12 @@ def test_every_plugin_carries_the_same_restd_floor():
     configs, the MCP launchers' fallback and the setup-codex-mcp scripts."""
     root = skills.REPO_ROOT
     found = {}
-    for path in sorted(root.glob("*/*-plugin/scripts/mariadb-mcp-launcher.sh")):
+    for path in sorted(root.glob("*/*-plugin/scripts/mariadb-mcp-launcher.sh")) + sorted(
+            root.glob("codex/*-plugin/scripts/setup-codex-mcp.sh")):
         found[path] = _restd_default(path)
     for path in sorted(root.glob("*/*-plugin/scripts/mariadb-mcp-launcher.cmd")) + sorted(
             root.glob("codex/*-plugin/scripts/setup-codex-mcp.cmd")):
         found[path] = re.search(r'set "MARIADB_RESTD_VERSION=([^"]+)"', path.read_text(encoding="utf-8")).group(1)
-    for path in sorted(root.glob("codex/*-plugin/scripts/setup-codex-mcp.sh")):
-        found[path] = re.search(r'^RESTD_VERSION="([^"]+)"', path.read_text(encoding="utf-8"), re.M).group(1)
     configs = (
         [(p, ("mcpServers", "mariadb", "env")) for p in root.glob("*/*-plugin/.mcp.json")]
         + [(p, ("mcpServers", "mariadb", "env")) for p in root.glob("hermes/*-plugin/mcp.json")]
@@ -408,3 +415,64 @@ def test_hermes_passes_its_restd_pin_and_checksums_on(tmp_path):
     run = box.run(MARIADB_RESTD_TAG="v27.1.0")
     assert run.stdout == "TAG=v27.1.0 SUMS=none\n", run.stderr
     assert "no committed checksums for mariadb-restd v27.1.0" in run.stderr
+
+
+@pytest.mark.parametrize("plugin", ["dev-plugin", "sql-plugin"])
+def test_setup_codex_mcp_honors_version_overrides(tmp_path, plugin: str):
+    """setup-codex-mcp.sh defaults to the pinned floors and honors env overrides."""
+    script = skills.REPO_ROOT / "codex" / plugin / "scripts" / "setup-codex-mcp.sh"
+    launcher = script.parent / "mariadb-mcp-launcher.sh"
+    log = tmp_path / "codex.log"
+    codex_stub = _exe(
+        tmp_path / "codex",
+        '#!/bin/sh\nif [ "$1" = mcp ] && [ "$2" = add ]; then printf "%s\\n" "$@" >"$CODEX_LOG"; fi\n',
+    )
+    base_env = {"PATH": "/usr/bin:/bin", "CODEX_BIN": str(codex_stub), "CODEX_LOG": str(log)}
+    shell_default = _shell_default(LAUNCHERS["shared"])
+    restd_default = _restd_default(LAUNCHERS["shared"])
+
+    def run_setup(**env: str) -> list[str]:
+        log.unlink(missing_ok=True)
+        run = subprocess.run([str(script)], env={**base_env, **env}, capture_output=True, text=True, timeout=30)
+        assert run.returncode == 0, run.stderr
+        return log.read_text(encoding="utf-8").splitlines()
+
+    expected_default = [
+        "mcp", "add", "mariadb",
+        "--env", f"MARIADB_SHELL_VERSION={shell_default}",
+        "--env", f"MARIADB_RESTD_VERSION={restd_default}",
+        "--", str(launcher),
+    ]
+    assert run_setup() == expected_default
+    assert run_setup(MARIADB_SHELL_VERSION="", MARIADB_RESTD_VERSION="") == expected_default
+    assert run_setup(MARIADB_SHELL_VERSION="27.1.0", MARIADB_RESTD_VERSION="27.2.0") == [
+        "mcp", "add", "mariadb",
+        "--env", "MARIADB_SHELL_VERSION=27.1.0",
+        "--env", "MARIADB_RESTD_VERSION=27.2.0",
+        "--", str(launcher),
+    ]
+
+
+@pytest.mark.parametrize("script_name, var, target", [
+    ("set-mariadb-shell-version.sh", "MARIADB_SHELL_VERSION", "27.9.0"),
+    ("set-mariadb-restd-version.sh", "MARIADB_RESTD_VERSION", "27.9.0"),
+])
+def test_version_bump_script_keeps_setup_codex_mcp_fallback(tmp_path, script_name: str, var: str, target: str):
+    """Bumping the floor updates the default in setup-codex-mcp.sh without
+    overwriting its ${MARIADB_*_VERSION:-...} fallback."""
+    bump = (skills.REPO_ROOT / "scripts" / script_name).read_text(encoding="utf-8")
+    perl_code = re.search(r"perl -i -pe '\n(.*?)\n'", bump, re.S).group(1)
+    copy = tmp_path / "setup-codex-mcp.sh"
+    copy.write_text(
+        (skills.REPO_ROOT / "codex" / "dev-plugin" / "scripts" / "setup-codex-mcp.sh").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    run = subprocess.run(
+        ["perl", "-i", "-pe", perl_code, str(copy)],
+        env={**os.environ, "V": target},
+        capture_output=True, text=True, timeout=30,
+    )
+    assert run.returncode == 0, run.stderr
+    assert f"${{{var}:-{target}}}" in copy.read_text(encoding="utf-8"), (
+        f"{script_name} did not preserve the {var} fallback"
+    )

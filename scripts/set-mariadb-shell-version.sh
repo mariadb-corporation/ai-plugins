@@ -162,8 +162,8 @@ done
 
 # Shapes the version appears in:
 #   JSON MCP config / README example:  "MARIADB_SHELL_VERSION": "<v>"
-#   bash launcher:                     VERSION="${MARIADB_SHELL_VERSION:-<v>}"
-#   cmd launcher:                      set "MARIADB_SHELL_VERSION=<v>"
+#   bash launcher, setup .sh:          ${MARIADB_SHELL_VERSION:-<v>}
+#   cmd launcher, setup .cmd:          set "MARIADB_SHELL_VERSION=<v>"
 #   README prose:                      `MARIADB_SHELL_VERSION` (default `<v>`)
 #   docs/_config.yml:                  shell_floor: "<v>"
 #   docs-ref variable table:           | `MARIADB_SHELL_VERSION` | `<v>` |
@@ -174,7 +174,6 @@ V="$VERSION" perl -i -pe '
   s/("MARIADB_SHELL_VERSION"\s*:\s*")[^"]*(")/${1}${v}${2}/g;
   s/(MARIADB_SHELL_VERSION:-)[^}]*(\})/${1}${v}${2}/g;
   s/(set "MARIADB_SHELL_VERSION=)[^"]*(")/${1}${v}${2}/g;
-  s/^(SHELL_VERSION=")[^"]*(")/${1}${v}${2}/g;
   s/(MARIADB_SHELL_VERSION` \(default `)[^`]*(`\))/${1}${v}${2}/g;
   s/^(shell_floor:\s*")[^"]*(")/${1}${v}${2}/g;
   s/^(\| `MARIADB_SHELL_VERSION` \| `)[^`]*(` \|)/${1}${v}${2}/g;

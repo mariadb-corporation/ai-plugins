@@ -137,9 +137,8 @@ DOCS_REF="$REPO_ROOT/docs-ref/content/community/mariadb-ai-plugins/configuration
 
 # Shapes the version appears in:
 #   JSON MCP config:          "MARIADB_RESTD_VERSION": "<v>"
-#   bash launcher:            MARIADB_RESTD_VERSION="${MARIADB_RESTD_VERSION:-<v>}"
+#   bash launcher, setup .sh: ${MARIADB_RESTD_VERSION:-<v>}
 #   cmd launcher, setup .cmd: set "MARIADB_RESTD_VERSION=<v>"
-#   setup-codex-mcp.sh:       RESTD_VERSION="<v>"
 #   README prose:             `MARIADB_RESTD_VERSION` (default `<v>`)
 #   docs-ref variable table:  | `MARIADB_RESTD_VERSION` | `<v>` |
 #   Hermes README checksum:   mariadb-restd-v<v>.SHA256SUMS
@@ -148,7 +147,6 @@ V="$VERSION" perl -i -pe '
   s/("MARIADB_RESTD_VERSION"\s*:\s*")[^"]*(")/${1}${v}${2}/g;
   s/(MARIADB_RESTD_VERSION:-)[^}]*(\})/${1}${v}${2}/g;
   s/(set "MARIADB_RESTD_VERSION=)[^"]*(")/${1}${v}${2}/g;
-  s/^(RESTD_VERSION=")[^"]*(")/${1}${v}${2}/g;
   s/(MARIADB_RESTD_VERSION` \(default `)[^`]*(`\))/${1}${v}${2}/g;
   s/^(\| `MARIADB_RESTD_VERSION` \| `)[^`]*(` \|)/${1}${v}${2}/g;
   s/(mariadb-restd-v)[0-9][0-9.]*(\.SHA256SUMS)/${1}${v}${2}/g;
